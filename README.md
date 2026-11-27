@@ -7,7 +7,6 @@ A collection of small browser-based tools, published as a GitHub Pages website.
 - `assets/` — shared directory and utility styling.
 - `letterboxd/` — public Letterboxd checkers and their documentation.
 - `miscellaneous/` — local utilities.
-- `.nojekyll` — serve files without Jekyll processing.
 
 ## Tools
 ### Letterboxd
