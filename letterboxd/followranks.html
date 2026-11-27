@@ -1,0 +1,340 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>letterboxd / follow ranks</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--pink);color:var(--ink);text-transform:lowercase;font:14px/1.65 'Archivo',sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1110px;margin:auto;padding:clamp(28px,5vw,52px) 18px 70px}.intro{max-width:850px}
+h1,h2,h3{font-family:'Elsie',serif;font-weight:400;color:#76556a}h1{font-size:clamp(40px,6.4vw,68px);line-height:1.12;letter-spacing:-.8px;margin:11px 0 12px}h2{font-size:25px;margin:0 0 13px}h3{font-size:21px;margin:0 0 8px}
+p{margin:8px 0 15px;color:#776171}.eyebrow{font-size:11px;letter-spacing:.18em;color:#986f85}.features{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 23px}.features span{font-size:12px;color:#735a68;border:1px solid #ebd4df;border-radius:999px;padding:5px 11px;background:#fff8fb}.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:23px 25px;margin:17px 0;box-shadow:0 2px 8px #6c385008}.row{display:flex;align-items:end;gap:13px;flex-wrap:wrap}.field{flex:1;min-width:min(100%,200px)}label{display:block;margin:8px 0 7px;font-size:12px;font-weight:600;color:#795c6d}input,button{font-family:'Archivo',sans-serif}input{width:100%;background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:11px 13px;min-height:43px;font-size:13px}input:focus{outline:2px solid #e6bccf;outline-offset:1px}.button{font:600 13px/1.3 'Archivo',sans-serif;color:#594355;background:#e8c5d6;border:1px solid #d9adc2;border-radius:7px;min-height:43px;padding:11px 18px;cursor:pointer}.button:hover{background:#e2b8cd}.button:disabled{opacity:.46;cursor:not-allowed}.button.secondary{background:#fffafd;border-color:#ebd6e0}.button.secondary:hover{background:#f9e8f0}.note{background:#f5eefa;border-left:3px solid #c9b5dc;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:18px 0;font-size:12px;color:#766281}.status{font-size:12px;color:#94677f;min-height:20px;margin:11px 0 0}.fine{font-size:12px;color:#907987}footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}a{color:#895a78;text-decoration:none}a:hover{text-decoration:underline}
+#dashboard[hidden],#start[hidden]{display:none!important}.top{display:flex;align-items:start;justify-content:space-between;gap:14px}.top h1{font-size:clamp(36px,5.5vw,55px)}.topactions,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.stat{border:1px solid #e8d5df;border-radius:9px;padding:14px 16px;background:#f5e8ee;min-width:0}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}.stat strong{display:block;font-size:26px;font-weight:600;line-height:1.3;color:#604858;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:#806977}.progress{height:6px;background:#f1dee8;border-radius:20px;overflow:hidden;margin:13px 0 9px}.fill{height:100%;background:#c5a7d7;width:0%;transition:width .2s}.scanmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:#907987}.tabs{display:flex;gap:3px;flex-wrap:wrap;margin:18px 0 15px;border-bottom:1px solid var(--line)}.tab{color:#957989;background:none;border:0;border-radius:0;padding:10px 14px 12px;font:400 13px 'Archivo',sans-serif;position:relative;cursor:pointer}.tab.active{color:#66465c}.tab.active:after{content:'';height:2px;position:absolute;bottom:-1px;left:10px;right:10px;background:#be8ea9}.search{width:min(370px,100%);min-height:39px}.tablewrap{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:8px;background:white}.tablewrap table{width:100%;min-width:650px;border-collapse:collapse;table-layout:auto;text-align:left;font:13px/1.5 'Archivo',sans-serif}th{position:sticky;top:0;background:#f7e9f0;color:#7e6172;padding:12px 13px;white-space:nowrap;z-index:1;font-size:11px;font-weight:600}td{padding:11px 13px;border-top:1px solid #f1e4eb;vertical-align:middle;color:#5e4c58;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}tbody tr:hover{background:#fcf1f6}th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}.secondarytext{font-size:11px;color:#947f8b}.tag{display:inline-block;padding:2px 7px;border:1px solid #e9d6e0;border-radius:12px;background:#fdf2f7;color:#815d72;font-size:11px}.tag.ok{background:#e9f2ec;border-color:#d4e6d9;color:#527764}.tag.warn{background:#f9e9df;border-color:#efd6c3;color:#936a58}.empty{padding:25px;color:#8a7480;font-size:13px}.warning{border-left:3px solid #e0b1bd;background:#fff5f7;color:#80596b;padding:11px 14px;border-radius:3px 8px 8px 3px;margin:12px 0;font-size:12px}.muted{color:#907987}.hide{display:none!important}
+@media(max-width:690px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:18px 16px}.top{flex-direction:column}.topactions{width:100%}.button{min-height:40px}.field{flex-basis:100%}.row .button{width:100%}.tabs{flex-wrap:nowrap;overflow-x:auto}.tab{white-space:nowrap}.stat{padding:12px 13px}.stat strong{font-size:22px}}
+</style></head><body><main>
+<div id="start" class="intro"><div class="eyebrow">letterboxd</div><h1>follow ranks</h1><p>rank both your followers and followed accounts by popularity (follower count) or following-to-follower ratio.</p><div class="features"><span>followers + following</span><span>popularity + ratio</span><span>four ranking tabs</span><span>public network pages</span></div><section class="panel"><h2>username</h2><form id="form" class="row"><div class="field"><label for="username">letterboxd username</label><input id="username" type="text" placeholder="username" required autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="submit" class="button">run checker</button></form><p id="hint" class="status" role="status"></p></section><div class="note"><b>public-page relay.</b> the checker reads publicly visible letterboxd pages through cors.dev. only a username is needed. external website restrictions can prevent complete scans, and unavailable data is never presented as zero.</div><footer>unofficial letterboxd checker · pastel pink / elsie + archivo · no login, extension, bookmark, or manual export needed</footer></div>
+<section id="dashboard" hidden><div class="top"><div><div class="eyebrow">letterboxd · <span id="handle"></span></div><h1>follow ranks</h1><p id="networkLine" class="fine">reading account…</p></div><div class="topactions"><button id="back" type="button" class="button secondary">← username</button><button id="stop" type="button" class="button secondary">stop scan</button><button id="refresh" type="button" class="button secondary">fresh scan</button></div></div><div id="summary" class="summary" aria-live="polite"></div><section class="panel"><div class="scanmeta"><strong id="stage">preparing scan…</strong><span id="details"></span></div><div class="progress"><div class="fill" id="fill"></div></div><p class="fine">data comes from public letterboxd pages. scans involving many followers or following accounts can be slow and may be rate-limited.</p></section><div id="warnings" class="warning" hidden></div><section class="panel"><div class="top"><div><h2>results</h2><p id="tableinfo" class="fine">preparing results…</p></div><div class="actions"><button id="csv" type="button" class="button secondary">export csv</button><button id="html" type="button" class="button secondary">export html</button></div></div><div id="tabs" class="tabs"></div><div class="actions"><label for="filter" style="margin:0">filter results</label><input id="filter" class="search" type="search" placeholder="search accounts or matches" autocomplete="off"></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table><div id="noresults" class="empty" hidden>no results yet</div></div></section><footer>uncertain or blocked profiles are labeled unavailable · dates are based on the browser clock · a successful request is not evidence of historical completeness</footer></section>
+</main><script>
+'use strict';
+const MODE="popularity";
+const LB='https://letterboxd.com';
+const CONFIG={
+  inactive:{title:'inactive following',subtitle:'rank the accounts you follow by their last readable public activity',features:['last visible activity','longest inactivity first','2+ weeks','4+ weeks'],tabs:[['all','ranked inactivity'],['two','2+ weeks'],['four','4+ weeks'],['empty','no visible entries'],['unknown','unavailable']]},
+  low:{title:'low-activity following',subtitle:'find followed accounts with no public reviews or fewer than five diary entries in the last 365 days',features:['no public reviews','under 5 diary entries','last 365 days','overlap'],tabs:[['noreviews','no public reviews'],['fewdiary','under 5 diary'],['both','both'],['all','all checked'],['unknown','unavailable']]},
+  favorites:{title:'favorite four compatibility',subtitle:'whose four favorites match the films you rated four and a half or five stars?',features:['favorite four','your 4½–5 stars','matching movies','compatibility ranking'],tabs:[['matches','matches'],['all','all checked'],['unknown','unavailable']]},
+  popularity:{title:'follow ranks',subtitle:'rank followers and followed accounts by popularity or their following-to-follower ratio',features:['followers + following','following ÷ followers','all pages','four rankings'],tabs:[['followers','followers by popularity'],['following-popularity','following by popularity'],['followers-ratio','followers by ratio'],['ratio','following by ratio'],['unknown','unavailable']]}
+};
+const config=CONFIG[MODE];
+const $=id=>document.getElementById(id);
+const text=x=>String(x??'').replace(/\s+/g,' ').trim();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const delay=n=>new Promise(r=>setTimeout(r,n));
+const format=n=>typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('en-US'):'—';
+const profile=u=>LB+'/'+encodeURIComponent(u)+'/';
+const DAY=86400000;
+let state=null;
+function parseUsername(raw){let v=raw.trim();if(/^https?:\/\//i.test(v)){try{const u=new URL(v);if(!['letterboxd.com','www.letterboxd.com'].includes(u.hostname.toLowerCase()))return '';v=u.pathname.split('/').filter(Boolean)[0]||'';}catch{return '';}}return /^[a-z0-9_.-]{1,100}$/i.test(v)?v.toLowerCase():'';}
+function stat(title,value){return `<div class="stat"><strong>${esc(value)}</strong><span>${esc(title)}</span></div>`;}
+function setStatus(main,detail,percent){$('stage').textContent=main;$('details').textContent=detail||'';if(percent!==undefined)$('fill').style.width=Math.min(100,Math.max(0,percent))+'%';}
+function warn(message){if(!state)return;if(!state.warnings.includes(message))state.warnings.push(message);$('warnings').hidden=false;$('warnings').textContent=state.warnings.slice(-4).join(' · ');}
+function safeHref(href,scope){const u=new URL(href,LB);if(u.origin!==LB||!u.pathname.startsWith(scope))throw Error('pagination link outside the requested profile');return u.href;}
+function parseNumber(s){const m=String(s||'').match(/\b[\d,]+\b/);return m?Number(m[0].replace(/,/g,'')):null;}
+function readNumber(s,re){const m=String(s||'').match(re);return m?Number(m[1].replace(/,/g,'')):null;}
+function parseHTML(markup){return new DOMParser().parseFromString(markup,'text/html');}
+function assertLetterboxd(markup,kind){if(/cf-challenge|cf-turnstile|challenge-platform|verify you are human|just a moment/i.test(markup.slice(0,8000)))throw Error('Letterboxd requested verification and the scan cannot continue');if(/<title[^>]*>\s*(?:403|429|access denied)/i.test(markup))throw Error('public access blocked');if(/<!doctype|<html|<body|<table|<section|<div/i.test(markup)&&/<(?:html|title)/i.test(markup)&&!/letterboxd/i.test(markup.slice(0,14000)))throw Error('the page source was not recognizable as Letterboxd');if(markup.length<20)throw Error('empty response while reading '+kind);return markup;}
+const relayURL=u=>'https://proxy.cors.dev/'+u;
+const cacheKey=()=> 'lb-pink-v6:'+MODE+':'+state.user;
+let lastRequest=0;
+async function fetchPublic(path,optional=false){
+  if(state.stopped)throw Error('scan stopped');
+  const target=new URL(path,LB);
+  if(target.origin!==LB)throw Error('only public Letterboxd pages are allowed');
+  let lastError;
+  for(let attempt=0;attempt<2;attempt++){
+    if(state.stopped)throw Error('scan stopped');
+    const elapsed=Date.now()-lastRequest;
+    if(elapsed<350)await delay(350-elapsed);
+    lastRequest=Date.now();
+    try{
+      const control=new AbortController(), timer=setTimeout(()=>control.abort(),22000);
+      let response;
+      try{response=await fetch(relayURL(target.href),{credentials:'omit',signal:control.signal,redirect:'follow'});}
+      finally{clearTimeout(timer);}
+      if(response.status===404&&optional)return null;
+      if(!response.ok){const e=Error('public relay returned HTTP '+response.status);e.status=response.status;throw e;}
+      const html=await response.text();
+      assertLetterboxd(html,target.pathname);
+      return html;
+    }catch(e){lastError=e;if(/verification|access blocked|HTTP (403|429)|scan stopped/i.test(e.message))break;if(attempt===0)await delay(850);}
+  }
+  throw lastError||Error('public page unavailable');
+}
+function getNext(doc,current,scope){const a=doc.querySelector('a.paginate-next[href],a[rel="next"][href]')||[...doc.querySelectorAll('a[href]')].find(x=>/^next\b/i.test(text(x.textContent))&&/page\//.test(x.getAttribute('href')||''));return a?safeHref(a.getAttribute('href'),scope):null;}
+function ownerCounts(html){const d=parseHTML(html),t=text(d.body?.textContent);return {following:readNumber(t,/([\d,]+)\s+following\b/i),followers:readNumber(t,/([\d,]+)\s+followers\b/i)};}
+function parseNetwork(html){const doc=parseHTML(html);
+  let nodes=[...doc.querySelectorAll('td.table-person')];
+  if(!nodes.length)nodes=[...doc.querySelectorAll('.person-summary')];
+  if(!nodes.length)nodes=[...doc.querySelectorAll('tr,li')].filter(x=>x.querySelector('h3.name-heading a[href]'));
+  const people=[];
+  for(const node of nodes){
+    const a=node.querySelector('h3.name-heading a[href],h3 a[href]')||[...node.querySelectorAll('a[href]')].find(x=>{try{return /^\/[a-z0-9_.-]+\/$/i.test(new URL(x.getAttribute('href'),LB).pathname);}catch{return false;}});
+    if(!a)continue;const href=new URL(a.getAttribute('href'),LB), m=href.pathname.match(/^\/([a-z0-9_.-]+)\/$/i);
+    if(href.origin!==LB||!m)continue;const body=text(node.textContent);
+    people.push({user:m[1].toLowerCase(),name:text(a.textContent)||m[1],followers:readNumber(body,/([\d,]+)\s+followers?\b/i),following:readNumber(body,/following\s+([\d,]+)\b/i)??readNumber(body,/([\d,]+)\s+following\b/i)});
+  }
+  const empty=people.length===0&&/no\s+(?:members|followers|following)|not\s+following\s+anyone|doesn.t\s+(?:follow|have\s+any\s+followers)/i.test(text(doc.body?.textContent));
+  return {people,empty,next:doc.querySelector('a.paginate-next[href],a[rel="next"][href]')?.getAttribute('href')||null,doc};
+}
+async function network(kind,expected){
+  let url=profile(state.user)+kind+'/',pages=0;const result=new Map(),seen=new Set();
+  while(url&&pages<1200){
+    if(state.stopped)throw Error('scan stopped');
+    if(seen.has(url))throw Error('repeated '+kind+' page');seen.add(url);pages++;
+    setStatus('reading '+kind+'…',`page ${pages} · ${format(result.size)} accounts found`,0);
+    const html=await fetchPublic(url),parsed=parseNetwork(html);
+    if(!parsed.people.length&&!parsed.empty&&expected!==0)throw Error('unable to read '+kind+' accounts on page '+pages+'; the HTML structure may have changed');
+    for(const item of parsed.people)result.set(item.user,item);
+    url=getNext(parsed.doc,url,'/'+state.user+'/'+kind+'/');
+    if(!url)break;
+  }
+  if(url)warn(kind+' listing hit the pagination safety limit');
+  if(expected!==null&&expected!==result.size){warn(kind+': retrieved '+result.size+' of '+expected+' reported accounts; results are partial');state.partial=true;}
+  state[kind]=[...result.values()];
+  $('networkLine').textContent=`${state.following?.length??0} following · ${state.followers?.length??0} followers collected`;
+  paint();
+  return [...result.values()];
+}
+function loadCache(){try{const s=JSON.parse(localStorage.getItem(cacheKey())||'null');return s&&Date.now()-s.time<6*3600000?s:null;}catch{return null;}}
+function saveCache(){if(!state)return;try{localStorage.setItem(cacheKey(),JSON.stringify({time:Date.now(),following:state.following,followers:state.followers,owner:state.owner,results:state.results,high:state.high,finished:state.complete}));}catch{}}
+function linkUser(p){return `<a href="${esc(profile(p.user))}" target="_blank" rel="noopener noreferrer">@${esc(p.user)}</a>${p.name&&p.name.toLowerCase()!==p.user?`<div class="secondarytext">${esc(p.name)}</div>`:''}`;}
+function cellLink(u,path,label){return `<a href="${esc(profile(u)+path)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;}
+function safeResult(u){return state.results[u]||null;}
+function unavailable(row){return !row||row.error||row.status==='unknown';}
+function dateFmt(ms){return ms===null?'—':new Date(ms).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric'});}
+function elapsed(ms){if(!Number.isFinite(ms))return 'unknown';const n=Math.max(0,Math.floor((state.startedAt-ms)/DAY));if(n===0)return '<1 day';if(n<7)return n+' day'+(n===1?'':'s');return Math.floor(n/7)+' weeks'+(n%7?' '+(n%7)+' days':'');}
+function getRows(tab){
+ if(MODE==='inactive'){
+  const a=state.following.filter(p=>{const r=safeResult(p.user);if(tab==='unknown')return unavailable(r);if(!r||r.error)return false;if(tab==='empty')return r.status==='no-visible';if(tab==='two')return r.status==='dated'&&(state.startedAt-r.last)>=14*DAY;if(tab==='four')return r.status==='dated'&&(state.startedAt-r.last)>=28*DAY;return true;});
+  return a.sort((x,y)=>{const a=safeResult(x.user),b=safeResult(y.user);if(!a||a.error)return 1;if(!b||b.error)return -1;const aa=a.status==='no-visible',bb=b.status==='no-visible';if(aa!==bb)return aa?1:-1;return aa?x.user.localeCompare(y.user):a.last-b.last||x.user.localeCompare(y.user);});
+ }
+ if(MODE==='low'){
+  const a=state.following.filter(p=>{const r=safeResult(p.user);if(tab==='unknown')return !r||r.errors?.length||r.reviews===null||r.diary===null;if(!r)return false;if(tab==='all')return true;if(tab==='noreviews')return r.reviews===0;if(tab==='fewdiary')return typeof r.diary==='number'&&r.diary<5;if(tab==='both')return r.reviews===0&&typeof r.diary==='number'&&r.diary<5;return false;});
+  return a.sort((x,y)=>{const a=safeResult(x.user),b=safeResult(y.user);if(tab==='fewdiary'||tab==='both')return (a?.diary??99)-(b?.diary??99)||x.user.localeCompare(y.user);return x.user.localeCompare(y.user);});
+ }
+ if(MODE==='favorites'){
+  const a=state.following.filter(p=>{const r=safeResult(p.user);return tab==='unknown'?(!r||r.error):tab==='matches'?(r?.status==='ok'&&r.matches.length>0):r?.status==='ok';});
+  return a.sort((x,y)=>{const a=safeResult(x.user),b=safeResult(y.user);return (b?.matches?.length||0)-(a?.matches?.length||0)||(b?.score||0)-(a?.score||0)||x.user.localeCompare(y.user);});
+ }
+ if(MODE==='popularity'){
+  const source=(tab==='followers'||tab==='followers-ratio')?state.followers
+    :(tab==='following-popularity'||tab==='ratio')?state.following
+    :[...new Map([...state.followers,...state.following].map(p=>[p.user,p])).values()];
+  const a=source.filter(p=>tab==='unknown'?(p.followers===null||p.following===null):true);
+  if(tab==='followers'||tab==='following-popularity')a.sort((x,y)=>(y.followers??-1)-(x.followers??-1)||x.user.localeCompare(y.user));
+  else if(tab==='followers-ratio'||tab==='ratio')a.sort((x,y)=>{const q=ratio(x),r=ratio(y);if(q===r)return x.user.localeCompare(y.user);if(q===null)return 1;if(r===null)return -1;return r-q;});
+  return a;
+ }
+ return [];
+}
+function ratio(p){if(p.followers===null||p.following===null)return null;if(p.followers===0)return p.following===0?null:Infinity;return p.following/p.followers;}
+function ratioStr(p){const r=ratio(p);return r===null?'unknown':r===Infinity?'∞':r.toFixed(3);}
+function columns(tab=state.tab){
+ if(MODE==='inactive')return ['account','last public activity','inactive for','source'];
+ if(MODE==='low')return ['account','public reviews','diary entries (last 365 days)','source'];
+ if(MODE==='favorites')return ['account','matching favorites','weighted points','matching films','source'];
+  return tab==='ratio'||tab==='followers-ratio'?['account','following','followers','following ÷ followers']:['account','followers','following','following ÷ followers'];
+}
+function renderRow(p,tab=state.tab){const r=safeResult(p.user);
+ if(MODE==='inactive')return [linkUser(p),r?.status==='dated'?esc(dateFmt(r.last)):r?.status==='no-visible'?'<span class="tag warn">no entries shown</span>':'<span class="tag warn">unavailable</span>',r?.status==='dated'?esc(elapsed(r.last)):r?.status==='no-visible'?'exact date unknown':'—',cellLink(p.user,'activity/','activity')];
+ if(MODE==='low')return [linkUser(p),r?.reviews===0?'<span class="tag ok">0 public</span>':r?.reviews===1?'1+ public':r?.reviews===null?'unknown':'—',r?.diary===null?'unknown':r?.diary===5?'≥5':format(r?.diary),`${cellLink(p.user,'reviews/','reviews')} · ${cellLink(p.user,'diary/','diary')}`];
+ if(MODE==='favorites')return [linkUser(p),r?.status!=='ok'?'unknown':format(r.matches.length)+'/4',r?.status!=='ok'?'—':format(r.score),r?.status!=='ok'?'could not read favorites':(r.matches.length?r.matches.map(m=>`<span class="tag ok">${esc(m.title)} · ${m.rating}★</span>`).join(' '):'<span class="secondarytext">no overlap with 4½–5★ films</span>'),cellLink(p.user,'','profile')];
+  if(tab==='ratio'||tab==='followers-ratio')return [linkUser(p),format(p.following),format(p.followers),ratioStr(p)];
+ return [linkUser(p),format(p.followers),format(p.following),ratioStr(p)];
+}
+function summary(){
+ const vals=Object.values(state.results),good=vals.filter(x=>!x.error),missing=state.following.filter(p=>!safeResult(p.user)).length;
+ if(MODE==='inactive')return [stat('following found',format(state.following.length)),stat('last activity dated',format(good.filter(x=>x.status==='dated').length)),stat('no entries shown',format(good.filter(x=>x.status==='no-visible').length)),stat('unavailable or unscanned',format(missing+vals.filter(x=>x.error).length))];
+ if(MODE==='low')return [stat('following found',format(state.following.length)),stat('no public reviews',format(vals.filter(x=>x.reviews===0).length)),stat('under 5 diary entries',format(vals.filter(x=>typeof x.diary==='number'&&x.diary<5).length)),stat('fully checked',format(vals.filter(x=>x.reviews!==null&&x.diary!==null).length))];
+ if(MODE==='favorites')return [stat('following found',format(state.following.length)),stat('accounts with matches',format(vals.filter(x=>x.status==='ok'&&x.matches?.length).length)),stat('your highly rated films',format(Object.keys(state.high).filter(x=>x.startsWith('slug:')).length)),stat('favorite four checked',format(good.filter(x=>x.status==='ok').length))];
+ const all=[...new Map([...state.followers,...state.following].map(x=>[x.user,x])).values()];return [stat('followers found',format(state.followers.length)),stat('following found',format(state.following.length)),stat('accounts with counts',format(all.filter(p=>p.followers!==null&&p.following!==null).length)),stat('missing count data',format(all.filter(p=>p.followers===null||p.following===null).length))];
+}
+function paint(){if(!state)return;$('summary').innerHTML=summary().join('');$('warnings').hidden=state.warnings.length===0;$('warnings').textContent=state.warnings.slice(-4).join(' · ');
+ const tabs=config.tabs;$('tabs').innerHTML=tabs.map(([id,label])=>`<button class="tab ${id===state.tab?'active':''}" type="button" data-tab="${id}">${esc(label)} (${getRows(id).length})</button>`).join('');
+ const a=getRows(state.tab),q=text($('filter').value).toLowerCase(),shown=q?a.filter(p=>(p.user+' '+p.name+' '+JSON.stringify(safeResult(p.user)||{})).toLowerCase().includes(q)):a;
+ $('tableinfo').textContent=`${shown.length} shown · ${state.complete?'scan completed':'results update as accounts are checked'}${state.partial?' · incomplete source pages':''}`;
+ const cols=columns();$('thead').innerHTML='<tr>'+cols.map((v,i)=>`<th ${i>0&&MODE==='popularity'?'class="num"':''}>${esc(v)}</th>`).join('')+'</tr>';
+ $('tbody').innerHTML=shown.map(p=>'<tr>'+renderRow(p).map((c,i)=>`<td ${i>0&&MODE==='popularity'?'class="num"':''}>${c}</td>`).join('')+'</tr>').join('');
+ $('noresults').hidden=shown.length>0;$('noresults').textContent=state.complete?'no matching accounts in the completed results.':'nothing matching yet; the scan may still be running.';
+}
+async function checkActivity(p){
+ const raw=await fetchPublic(LB+'/ajax/activity-pagination/'+encodeURIComponent(p.user)+'/');
+ const doc=parseHTML(raw),parts=[...doc.querySelectorAll('section[data-activity-id],article[data-activity-id],li[data-activity-id]')];
+ const times=parts.length?parts.flatMap(n=>[...n.querySelectorAll('time[datetime]')]):[...doc.querySelectorAll('.activity-list time[datetime],.activity-stream time[datetime]')];
+ const valid=times.map(t=>Date.parse(t.getAttribute('datetime')||'')).filter(Number.isFinite).sort((a,b)=>b-a);
+ if(valid.length)return {status:'dated',last:valid[0]};
+ if(parts.length||times.length)throw Error('activity present but timestamps unreadable');
+ const message=text(doc.body?.textContent);
+ if(/no (?:recent )?activity|nothing (?:to see|here)|no results/i.test(message)||(!message&&raw.length<1500))return {status:'no-visible',last:null};
+ throw Error('activity feed was unreadable; cannot infer inactivity');
+}
+async function inspectReviews(u){
+ const html=await fetchPublic(profile(u)+'reviews/');const d=parseHTML(html),t=text(d.body?.textContent);
+ const cards=d.querySelectorAll('article.film-detail,li.film-detail,div.film-detail,section.film-detail,.film-detail-content');
+ if(cards.length)return 1;
+ if(/has (?:not|never) (?:written|published|logged) any reviews?|no (?:public )?reviews? (?:yet|found|to show|available)|there are no reviews|no reviews yet/i.test(t))return 0;
+ const body=d.querySelector('#content,.col-main,.content-wrap,main');
+ if(body&&/\breviews\b/i.test(t.slice(0,7000))&&!d.querySelector('a.paginate-next')&&!d.querySelector('.film-detail')&&!d.querySelector('.film-detail-content')&&/no (?:films|entries)|not reviewed anything/i.test(t))return 0;
+ throw Error('review count not verifiable from the public page');
+}
+function diaryYearCount(html,year){const t=text(parseHTML(html).body?.textContent);const re=new RegExp('has logged\\s+([\\d,]+)\\s+entr(?:y|ies)\\s+for films during\\s+'+year,'i');const x=t.match(re);if(x)return Number(x[1].replace(/,/g,''));if(/no (?:diary )?entries|no films logged|hasn.t logged any|no activity/i.test(t))return 0;return null;}
+function diaryDates(html,year){const d=parseHTML(html);const rows=[...d.querySelectorAll('#diary-table tr.diary-entry-row,tr.diary-entry-row')];let month=null;const arr=[];
+ for(const r of rows){const a=r.querySelector('td.td-day a,a[href*="/diary/for/"]');const href=a?.getAttribute('href')||'';let m=href.match(/\/for\/(\d{4})\/(\d{1,2})\/(\d{1,2})(?:\/|$)/);
+ if(m){arr.push(new Date(+m[1],+m[2]-1,+m[3]).getTime());continue;}
+ const td=r.querySelector('td.td-month,.td-month');if(td&&text(td.textContent))month=text(td.textContent);
+ const day=readNumber(text(r.querySelector('td.td-day,.td-day')?.textContent),/^(\d{1,2})\b/);
+ if(day&&month){const date=Date.parse(month.split(/\s+/)[0]+' '+day+', '+year);if(Number.isFinite(date))arr.push(date);}
+ }
+ return {dates:arr,rows:rows.length,next:getNext(d,'https://letterboxd.com/'+state.user+'/diary/for/'+year+'/','/'+state.user+'/diary/')};
+}
+async function inspectDiary(u){
+ const now=new Date(state.startedAt),year=now.getFullYear(),prev=year-1,cutoff=state.startedAt-365*DAY;
+ let first=await fetchPublic(profile(u)+'diary/for/'+year+'/');let count=diaryYearCount(first,year);
+ if(count===null)throw Error('cannot read '+year+' diary totals');
+ if(count>=5)return 5; // Sentinel: five or more (actual amount intentionally not claimed).
+ // The previous year's last weeks are needed for a true rolling-year count.
+ let url=profile(u)+'diary/for/'+prev+'/',seen=new Set(),recent=0;
+ for(let page=0;page<45;page++){
+  if(seen.has(url))throw Error('diary pagination repeated');seen.add(url);
+  const html=await fetchPublic(url);
+  const yr=diaryYearCount(html,prev);
+  if(yr===0)return count;
+  const d=parseHTML(html),parsed=diaryDates(html,prev);
+  if(!parsed.rows){if(yr===0)return count;throw Error('diary entry rows could not be parsed');}
+  if(parsed.dates.length!==parsed.rows)throw Error('some diary dates could not be parsed');
+  recent+=parsed.dates.filter(x=>x>=cutoff&&x<=state.startedAt+DAY).length;
+  if(count+recent>=5)return 5;
+  if(parsed.dates.some(x=>x<cutoff))return count+recent;
+  const next=getNext(d,url,'/'+u+'/diary/');
+  if(!next)return count+recent;
+  url=next;
+ }
+ throw Error('diary pagination exceeded the safety limit');
+}
+async function inspectLow(p){let reviews=null,diary=null,errors=[];
+ try{reviews=await inspectReviews(p.user);}catch(e){errors.push('reviews: '+e.message);}
+ if(state.stopped)throw Error('scan stopped');
+ try{diary=await inspectDiary(p.user);}catch(e){errors.push('diary: '+e.message);}
+ return {reviews,diary,errors};
+}
+function filmFrom(node){
+ const elems=[node,...node.querySelectorAll('[data-film-slug],[data-item-slug],[data-item-name],[data-target-link],[data-item-link],[data-film-name],a[href*="/film/"]')];
+ let slug=null,title=null;
+ for(const el of elems){if(!slug){slug=el.getAttribute('data-film-slug')||el.getAttribute('data-item-slug')||null;const link=el.getAttribute('data-target-link')||el.getAttribute('data-item-link')||el.getAttribute('href')||'';const m=link.match(/\/film\/([a-z0-9-]+)\//i);if(!slug&&m)slug=m[1];}
+  if(!title){title=el.getAttribute('data-item-name')||el.getAttribute('data-film-name')||el.getAttribute('title')||el.querySelector('img')?.getAttribute('alt')||null;}
+ }
+ title=text(title||slug||'').replace(/\s*\(\d{4}\)\s*$/,'');
+ if(!title&&!slug)return null;return {slug:slug?.toLowerCase()||null,title};
+}
+function filmRating(node){
+ let r=node.querySelector('[data-rating],[data-owner-rating],.rating,.rating-value,.film-rating');
+ const arr=[node,r,...node.querySelectorAll('[class*="rated-"],.rating,[aria-label],[data-item-rating],[data-own-rating]')].filter(Boolean);
+ for(const el of arr){const n=Number(el.getAttribute('data-owner-rating')??el.getAttribute('data-own-rating')??el.getAttribute('data-rating')??el.getAttribute('data-item-rating'));
+  if(Number.isFinite(n)&&n>0&&n<=10)return n>5?n/2:n;
+  const cls=typeof el.className==='string'?el.className:'';const m=cls.match(/\brated-(\d{1,2})\b/);if(m)return Number(m[1])/2;
+  const txt=text(el.getAttribute('aria-label')||el.getAttribute('title')||el.textContent||'');
+  const a=txt.match(/([0-5](?:\.5)?)\s*(?:out of 5|stars?)/i);if(a)return Number(a[1]);
+  const stars=txt.match(/[★½]+/);if(stars&&stars[0].includes('★'))return (stars[0].match(/★/g)||[]).length+(stars[0].includes('½')?.5:0);
+ }
+ return null;
+}
+async function myHighRated(){
+ const result={},base=profile(state.user)+'films/by/entry-rating/';let url=base,done=false;
+ for(let page=0;page<40;page++){
+  setStatus('reading your high ratings…',`page ${page+1} · four-and-a-half and five star films`,0);
+  const html=await fetchPublic(url),d=parseHTML(html);
+  const posters=[...d.querySelectorAll('li.poster-container,li.griditem')];
+  if(!posters.length){if(page===0)throw Error('film posters could not be read from your rated films page');break;}
+  let parsed=0,lower=0;
+  for(const poster of posters){const film=filmFrom(poster),rating=filmRating(poster);
+   if(film&&rating!==null){parsed++;if(rating>=4.5){const info={rating,title:film.title,slug:film.slug};if(film.slug)result['slug:'+film.slug]=info;if(film.title)result['title:'+film.title.toLowerCase().replace(/\s+/g,' ')]=info;}else lower++;}
+  }
+  if(!parsed)throw Error('rating markers were not recognizable; refusing to assume all films are highly rated');
+  if(lower>0){done=true;break;}
+  const next=getNext(d,url,'/'+state.user+'/films/');if(!next){done=true;break;}url=next;
+ }
+ if(!done)throw Error('stopped before reading all high ratings');
+ if(!Object.keys(result).length)warn('no 4½–5 star films found in your public ratings');
+ return result;
+}
+function parseFavorites(html){
+ const d=parseHTML(html);let scope=d.querySelector('#favourites, #favorites, .favorite-films, .favourite-films, .profile-favorites');
+ if(!scope){const heading=[...d.querySelectorAll('h2,h3,h4')].find(h=>/favou?rite films/i.test(text(h.textContent)));
+  if(heading){const parent=heading.closest('section')||heading.parentElement?.parentElement;scope=parent;}
+ }
+ if(!scope)throw Error('favorite four section not found');
+ const li=[...scope.querySelectorAll('li.poster-container,li.griditem,.poster-container, .film-poster')];
+ let films=li.map(filmFrom).filter(Boolean);
+ if(!films.length){const candidates=[...scope.querySelectorAll('[data-film-slug],[data-item-name],a[href*="/film/"]')];films=candidates.map(filmFrom).filter(Boolean);}
+ const unique=new Map();for(const f of films){const k=f.slug||f.title.toLowerCase();if(k)unique.set(k,f);}
+ if(unique.size>4){const first=[...unique.values()].slice(0,4);if(!first.length)throw Error('unable to isolate four favorites');return first;}
+ if(!unique.size&&scope.querySelector('.poster-list,.poster-container,[data-film-slug]'))throw Error('favorite posters are present but could not be decoded');
+ return [...unique.values()];
+}
+async function inspectFavorite(p){const html=await fetchPublic(profile(p.user)),films=parseFavorites(html),matches=[];let score=0;
+ for(const f of films){const found=(f.slug&&state.high['slug:'+f.slug])||state.high['title:'+f.title.toLowerCase().replace(/\s+/g,' ')];if(found){matches.push({title:f.title||found.title,rating:found.rating});score+=found.rating===5?2:1;}}
+ return {status:'ok',favorites:films,matches,score};
+}
+async function fixMissingCount(p){const html=await fetchPublic(profile(p.user)),c=ownerCounts(html);if(c.followers===null||c.following===null)throw Error('could not read public counts');p.followers=c.followers;p.following=c.following;}
+async function scanAccounts(list,work){
+ let checked=0,failed=0;const total=list.length;const cached=loadCache();
+ if(cached?.results){state.results=cached.results;warn('recent account checks recovered from this browser (up to 6 hours old)');}
+ for(const p of list){
+  if(state.stopped)break;
+  const has=state.results[p.user];if(has&&!(has.error||has.errors?.length)){checked++;continue;}
+  setStatus('checking public profiles…',`${format(checked+1)} / ${format(total)} · @${p.user}`,total?checked/total*100:100);
+  try{state.results[p.user]=await work(p);if(state.results[p.user]?.errors?.length){state.partial=true;failed++;}}catch(e){if(/scan stopped/i.test(e.message))break;state.results[p.user]={error:e.message};failed++;state.partial=true;if(/HTTP (403|429)|verification|access blocked/i.test(e.message)){warn('public access was limited; remaining accounts were not scanned');state.partial=true;break;}}
+  checked++;
+  if(checked%4===0||state.results[p.user]?.error){paint();saveCache();}
+ }
+ paint();saveCache();
+ return {checked,failed,total};
+}
+async function run(){
+ $('start').hidden=true;$('dashboard').hidden=false;
+ const user=parseUsername($('username').value);state={user,following:[],followers:[],owner:{followers:null,following:null},results:{},high:{},tab:config.tabs[0][0],warnings:[],stopped:false,complete:false,partial:false,startedAt:Date.now()};
+ $('handle').textContent='@'+user;$('networkLine').textContent='loading public data…';$('filter').value='';$('warnings').hidden=true;$('stop').disabled=false;$('back').disabled=true;$('refresh').disabled=true;$('csv').disabled=false;$('html').disabled=false;paint();
+ try{
+  setStatus('reading profile…','retrieving public counts');
+  const data=await fetchPublic(profile(user));state.owner=ownerCounts(data);
+  if(MODE==='favorites')state.high=await myHighRated();
+  const cache=loadCache();
+  if(cache?.following?.length&&cache?.owner?.following===state.owner.following){state.following=cache.following;setStatus('using recent following listing','cached within the last six hours');}
+  else if(MODE!=='popularity')await network('following',state.owner.following);
+  if(MODE==='popularity'){
+   if(cache?.followers?.length&&cache?.owner?.followers===state.owner.followers)state.followers=cache.followers;
+   else await network('followers',state.owner.followers);
+   if(cache?.following?.length&&cache?.owner?.following===state.owner.following)state.following=cache.following;
+   else await network('following',state.owner.following);
+   $('networkLine').textContent=`${state.followers.length} followers · ${state.following.length} following`;
+   const missing=[...new Map([...state.followers,...state.following].map(p=>[p.user,p])).values()].filter(p=>p.followers===null||p.following===null);
+   // Apply recovered counts to both arrays, since the same account may appear in each list.
+   let n=0;for(const p of missing){if(state.stopped)break;setStatus('reading missing counts…',`${++n} / ${missing.length} · @${p.user}`,n/Math.max(1,missing.length)*100);try{await fixMissingCount(p);for(const q of [...state.followers,...state.following])if(q.user===p.user){q.followers=p.followers;q.following=p.following;}}catch(e){if(/HTTP (403|429)/.test(e.message)){warn('some counts could not be retrieved due to access limits');state.partial=true;break;}warn('@'+p.user+': '+e.message);state.partial=true;}if(n%6===0)paint();}
+  }else if(MODE==='inactive')await scanAccounts(state.following,checkActivity);
+  else if(MODE==='low')await scanAccounts(state.following,inspectLow);
+  else if(MODE==='favorites')await scanAccounts(state.following,inspectFavorite);
+  if(!state.stopped){state.complete=!state.partial&&state.warnings.every(x=>!x.includes('partial'));setStatus(state.partial?'finished with incomplete public data':'scan finished',state.partial?'some account data could not be verified':'all accessible accounts processed',100);}
+  else{setStatus('scan stopped','displaying the results collected so far',100);state.partial=true;}
+ }catch(e){state.partial=true;warn(e.message);setStatus('scan incomplete',e.message,100);}
+ finally{$('stop').disabled=true;$('back').disabled=false;$('refresh').disabled=false;saveCache();paint();}
+}
+function csvQuote(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+function plain(s){const d=document.createElement('div');d.innerHTML=s;return text(d.textContent);}
+function download(file,body,type){const blob=new Blob([body],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function exportCSV(){const rows=getRows(state.tab),header=columns(),lines=[header];for(const p of rows){const r=safeResult(p.user);if(MODE==='inactive')lines.push([p.user,r?.last?new Date(r.last).toISOString():r?.status??'',r?.last?elapsed(r.last):'',profile(p.user)+'activity/']);else if(MODE==='low')lines.push([p.user,r?.reviews===null?'unknown':r?.reviews===1?'1+':r?.reviews??'unknown',r?.diary===null?'unknown':r?.diary===5?'5+':r?.diary??'unknown',profile(p.user)]);else if(MODE==='favorites')lines.push([p.user,r?.matches?.length??'',r?.score??'',(r?.matches||[]).map(x=>x.title+' '+x.rating+' stars').join('; '),profile(p.user)]);else if(state.tab==='ratio'||state.tab==='followers-ratio')lines.push([p.user,p.following??'',p.followers??'',ratioStr(p)]);else lines.push([p.user,p.followers??'',p.following??'',ratioStr(p)]);}download('letterboxd_'+state.user+'_'+MODE+'_'+state.tab+'.csv','\ufeff'+lines.map(x=>x.map(csvQuote).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
+function exportHTML(){const title='@'+state.user+' · '+config.title,sections=config.tabs.map(([tab,label])=>{const rows=getRows(tab),heads=columns(tab);return '<h2>'+esc(label)+' ('+rows.length+')</h2><div class="tablewrap"><table><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(p=>'<tr>'+renderRow(p,tab).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}).join('');let style=document.querySelector('style').textContent.replace(/max-height:65vh/g,'max-height:none');download('letterboxd_'+state.user+'_'+MODE+'_report.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap" rel="stylesheet"><style>'+style+'</style></head><body><main><div class="eyebrow">letterboxd</div><h1>'+esc(title)+'</h1><p>saved report · '+new Date().toLocaleString()+' · '+(state.partial?'partial scan':'public-page scan')+'</p>'+sections+'</main></body></html>','text/html;charset=utf-8');}
+$('form').addEventListener('submit',e=>{e.preventDefault();const u=parseUsername($('username').value);if(!u){$('hint').textContent='please enter a valid letterboxd username or profile url.';return;}run();});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t||!state)return;state.tab=t.dataset.tab;paint();});
+$('filter').addEventListener('input',paint);
+$('stop').addEventListener('click',()=>{if(state){state.stopped=true;setStatus('stopping scan…','finishing the active request');}});
+$('back').addEventListener('click',()=>{$('start').hidden=false;$('dashboard').hidden=true;});
+$('refresh').addEventListener('click',()=>{if(!state)return;try{localStorage.removeItem(cacheKey());}catch{}run();});
+$('csv').addEventListener('click',()=>state&&exportCSV());
+$('html').addEventListener('click',()=>state&&exportHTML());
+// The HTML file deliberately never needs passwords, extensions, bookmarklets, or exports to start scanning.
+</script></body></html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>folder cleaner</title><link rel="stylesheet" href="../assets/style.css"></head><body><main><nav><a href="../">tools</a><a href="./">miscellaneous</a></nav>
+<div class="eyebrow">miscellaneous / local files</div><h1>folder cleaner</h1>
+<p>Find identical downloads even when their filenames differ. Your files stay in this browser. Nothing is uploaded, moved or deleted.</p>
+<section class="panel"><h2>choose a folder</h2><p class="hint">Select Downloads or another folder. The browser may ask permission to read its contents. Scanning includes subfolders.</p>
+<input id="folder" type="file" webkitdirectory directory multiple aria-label="Choose folder">
+<div style="margin-top:12px"><button id="scan" disabled>scan folder</button> <button id="stop" disabled>stop scan</button> <button id="reset">clear</button></div>
+<p id="status" role="status" aria-live="polite">Choose a folder to begin.</p><progress id="progress" value="0" max="1"></progress></section>
+<div class="stats"><div class="stat">files selected<strong id="total">0</strong></div><div class="stat">duplicate groups<strong id="groups">0</strong></div><div class="stat">extra copy size<strong id="space">0 B</strong></div></div>
+<section class="panel"><h2>identical files</h2><p class="hint">Files are compared by size and SHA-256 content hash. Each group keeps one copy by default. Review paths before removing anything in Finder.</p><div id="results"></div></section>
+<section class="panel"><h2>similar filenames</h2><p class="hint">These are filename suggestions only, not proof of duplicate content. Browser-added suffixes such as (1) are ignored. Exact duplicates above are more reliable.</p><div id="similar"></div></section>
+<div class="warning">This tool cannot delete files. A scan reads selected files locally. Large files may take time or memory; stop and retry with a smaller folder if needed.</div>
+<script>
+const $=id=>document.getElementById(id);let files=[],cancel=false,running=false;
+const fmt=n=>{if(!n)return '0 B';const u=['B','KB','MB','GB','TB'];let i=Math.min(4,Math.floor(Math.log(n)/Math.log(1024)));return (n/1024**i).toFixed(i?1:0)+' '+u[i]};
+const path=f=>f.webkitRelativePath||f.name;
+const normalized=f=>f.name.toLowerCase().replace(/(\.[^.]+)$/,'').replace(/\s*\(\d+\)$|[-_ ]copy(?:\s*\d+)?$/i,'')+((f.name.match(/(\.[^.]+)$/)||[])[0].toLowerCase());
+function el(tag,txt){let n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n}
+function table(groups,hashes){let root=el('div');if(!groups.length){root.append(el('p','No groups found.'));return root}
+ groups.forEach((g,i)=>{let p=el('div');p.className='scroll';let t=el('table'),head=el('tr');['group','path','size','modified'].forEach(s=>head.append(el('th',s)));t.append(head);
+ g.forEach((f,j)=>{let r=el('tr');[j===0?'keep / reference':'copy',path(f),fmt(f.size),new Date(f.lastModified).toLocaleString()].forEach(s=>r.append(el('td',s)));t.append(r)});p.append(t);root.append(el('h3','group '+(i+1)+' · '+g.length+' files'),p)});return root}
+function showSimilar(){let m=new Map;for(const f of files){let k=normalized(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)}let g=[...m.values()].filter(x=>x.length>1);$('similar').replaceChildren(table(g,false))}
+function clear(){cancel=true;files=[];$('folder').value='';$('total').textContent='0';$('groups').textContent='0';$('space').textContent='0 B';$('results').replaceChildren();$('similar').replaceChildren();$('progress').value=0;$('status').textContent='Choose a folder to begin.';$('scan').disabled=true}
+$('reset').onclick=()=>{if(!running)clear()};
+$('folder').onchange=()=>{files=[...$('folder').files];$('total').textContent=files.length;$('scan').disabled=!files.length;$('results').replaceChildren();$('similar').replaceChildren();$('groups').textContent='0';$('space').textContent='0 B';$('status').textContent=files.length+' files selected.';showSimilar()};
+$('stop').onclick=()=>{cancel=true;$('status').textContent='Stopping after the current file…'};
+$('scan').onclick=async()=>{
+ if(!crypto.subtle){$('status').textContent='SHA-256 is unavailable in this browser. Open the published HTTPS page in a modern browser.';return}
+ running=true;cancel=false;$('scan').disabled=true;$('folder').disabled=true;$('reset').disabled=true;$('stop').disabled=false;
+ $('results').replaceChildren();$('groups').textContent='0';$('space').textContent='0 B';
+ let sizes=new Map,hashes=new Map,failed=0,done=0;
+ for(let f of files){if(!sizes.has(f.size))sizes.set(f.size,[]);sizes.get(f.size).push(f)}
+ let candidates=[...sizes.values()].filter(g=>g.length>1).flat();
+ $('progress').max=Math.max(1,candidates.length);$('progress').value=0;
+ for(let f of candidates){if(cancel)break;try{let buf=await f.arrayBuffer();let digest=await crypto.subtle.digest('SHA-256',buf);let h=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');if(!hashes.has(h))hashes.set(h,[]);hashes.get(h).push(f)}catch(e){failed++}
+ done++;$('progress').value=done;$('status').textContent='Checked '+done+' of '+candidates.length+' candidate files…';await new Promise(r=>setTimeout(r,0))}
+ let groups=[...hashes.values()].filter(g=>g.length>1);let bytes=groups.reduce((n,g)=>n+g[0].size*(g.length-1),0);
+ $('groups').textContent=groups.length;$('space').textContent=fmt(bytes);$('results').replaceChildren(table(groups,true));
+ $('status').textContent=(cancel?'Scan stopped; partial results. ':'Scan complete. ')+done+' candidates checked; '+failed+' unreadable. '+groups.length+' exact duplicate groups.';
+ running=false;$('folder').disabled=false;$('reset').disabled=false;$('scan').disabled=false;$('stop').disabled=true;
+};
+</script></main></body></html>

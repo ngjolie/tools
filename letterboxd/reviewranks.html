@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>letterboxd review ranks — weighted rank & likes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}body{margin:0;background:var(--pink);color:var(--ink);text-transform:lowercase;font:14px/1.65 'Archivo',sans-serif;-webkit-font-smoothing:antialiased}h1,h2,h3{font-family:'Elsie',serif;font-weight:400;color:#76556a}main{max-width:850px;margin:auto;padding:clamp(28px,6vw,56px) 18px 70px}h1{font-size:clamp(42px,7vw,70px);line-height:1.1;letter-spacing:-1px;margin:14px 0}h2{font-size:25px;margin:0 0 14px}p{margin:8px 0 15px;color:#776171}.eyebrow{font-size:11px;letter-spacing:.18em;color:#986f85}.features{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 23px}.features span{font-size:12px;color:#735a68;border:1px solid #ebd4df;border-radius:999px;padding:5px 10px;background:#fff8fb}.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:23px 25px;margin:17px 0;box-shadow:0 2px 8px #6c385008}.row{display:flex;align-items:end;gap:13px;flex-wrap:wrap}.field{flex:1;min-width:170px}label{display:block;margin:8px 0 7px;font-size:12px;font-weight:600;color:#795c6d}input,select,button{font-family:'Archivo',sans-serif}input{width:100%;background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:11px 13px;min-height:43px;font-size:13px}input:focus{outline:2px solid #e6bccf;outline-offset:1px}.field.smallfield{flex:0 1 130px;min-width:100px}.button{font:600 13px/1.3 'Archivo',sans-serif;color:#594355;background:#e8c5d6;border:1px solid #d9adc2;border-radius:7px;min-height:43px;padding:12px 19px;cursor:pointer}.button:hover{background:#e2b8cd}.button:disabled{opacity:.45;cursor:not-allowed}.note{background:#f5eefa;border-left:3px solid #c9b5dc;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:18px 0;font-size:12px;color:#766281}.note a{color:#8a5b79}.status{font-size:12px;color:#94677f;min-height:20px;margin:10px 0 0}.fine{font-size:12px;color:#907987}footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}a{color:#895a78}@media(max-width:570px){.panel{padding:18px 16px}.row .field{flex-basis:100%}.row .field.smallfield{flex-basis:calc(50% - 7px)}.button{width:100%}}
+/* the results share the same two fonts, including within the shadow root */
+</style></head><body><main>
+<div class="eyebrow">letterboxd</div><h1>review ranks</h1>
+<div class="features"><span>everyone's reviews</span><span>review popularity</span><span>username matching</span><span>multiple reviews</span><span>review likes</span><span>weighted rank</span><span>csv + html</span></div>
+<section class="panel"><h2>username</h2><form id="setup" class="row"><div class="field"><label for="username">letterboxd username</label><input id="username" type="text" placeholder="username" required autocomplete="off" spellcheck="false"></div><div class="field smallfield"><label for="limit">max reviews</label><input id="limit" type="number" min="0" max="10000" value="0" title="0 means all reviews"></div><div class="field smallfield"><label for="depth">pages per film</label><input id="depth" type="number" min="1" max="300" value="40"></div><button type="submit" class="button">check ranks</button></form><div id="hint" class="status" role="status"></div><p class="fine">0 = all reviews · each movie is checked through the selected page limit</p></section>
+<div class="note"><b>public-page relay.</b> uses <a href="https://cors.dev/" target="_blank" rel="noopener">cors.dev</a> to request public letterboxd pages. the relay receives the username and requested urls, but no password or cookies. letterboxd may block automated access.</div>
+<footer>unofficial checker · individual review versions are kept separate · anonymous matches may have unverified versions</footer>
+</main>
+<script>
+'use strict';
+const LB='https://letterboxd.com';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const canonicalReview=(raw,owner=null)=>{
+  try{const u=new URL(raw,LB);if(u.hostname.replace(/^www\./,'')!=='letterboxd.com')return null;const m=u.pathname.match(/^\/([a-z0-9_.-]+)\/film\/([a-z0-9-]+)\/(?:([0-9]+)\/)?$/i);if(!m)return null;if(owner&&m[1].toLowerCase()!==owner.toLowerCase())return null;return {url:LB+'/'+m[1].toLowerCase()+'/film/'+m[2].toLowerCase()+'/'+(m[3]?m[3]+'/':''),user:m[1].toLowerCase(),film:m[2].toLowerCase(),version:m[3]||''};}catch{return null;}
+};
+const cleanText=x=>String(x??'').replace(/\s+/g,' ').trim();
+const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function startRankChecker(username,maxReviews,maxFilmPages){
+ (async()=>{
+  const USER=username, REVIEW_LIMIT=maxReviews===0?Infinity:maxReviews, DEPTH=maxFilmPages;
+  if(window.__lbRankClose)window.__lbRankClose();
+  let cancelled=false,ended=false,lastCall=0,partial=false,errors=[];
+  const list=[],seen=new Set(),byFilm=new Map(),filmTotals=new Map(),filmTotalSources=new Map(); let pagesRead=0,foundCount=0,filmsDone=0,listingComplete=false,totalsRead=0,totalsMissing=0;
+  const frame=document.createElement('div');frame.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#fff0f5';document.documentElement.appendChild(frame);
+  const root=frame.attachShadow({mode:'open'});
+  const css=`
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap');
+  :host{all:initial;color-scheme:light;--blush:#fff0f5;--paper:#fffafc;--line:#ead4df;--ink:#57424f;--muted:#8a7480;--lilac:#eee7f8;--sage:#e7f0e9;--peach:#f8e8df;font:13px/1.55 'Archivo',sans-serif}
+  *{box-sizing:border-box;font-family:'Archivo',sans-serif}.page{position:absolute;inset:0;overflow:auto;background:var(--blush);color:var(--ink);text-transform:lowercase;padding:34px 22px 64px;-webkit-font-smoothing:antialiased}.wrap{max-width:1080px;margin:auto}h1,h2{font-family:'Elsie',serif!important;font-weight:400!important;color:#77536b}h1{font-size:clamp(35px,4.5vw,58px);line-height:1.25;letter-spacing:-.4px;margin:4px 0 10px}h2{font-size:26px;margin:0 0 10px}.eyebrow{font-size:10px;letter-spacing:.16em;color:#9c7287}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.muted{color:var(--muted)}.small{font-size:12px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:20px 22px;margin:15px 0;box-shadow:0 2px 8px #6c385007}.actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:14px 0}button,input{font:inherit}button{color:#624757;background:#f1dfe9;border:1px solid #dfbece;border-radius:7px;padding:9px 13px;cursor:pointer;font-weight:600}button:hover{background:#ead0de}button:disabled{opacity:.45;cursor:not-allowed}.close{background:#fffafd;border-color:var(--line);white-space:nowrap}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.stat{border:1px solid #e8d5df;border-radius:9px;padding:14px 16px;background:#f5e8ee}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}.stat strong{display:block;font-size:26px;color:#604858}.stat span{font-size:11px;color:#806977}.progress{height:5px;background:#f1dee8;border-radius:20px;overflow:hidden;margin:15px 0 8px}.fill{height:100%;background:#c5a7d7;width:0%;transition:width .15s}.tabs{display:flex;gap:3px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--line)}.tabs button{background:transparent;border:0;border-radius:0;padding:10px 15px 12px;font-size:13px;color:#957989;font-weight:400;position:relative}.tabs button.active{color:#66465c}.tabs button.active::after{content:'';height:2px;position:absolute;bottom:-1px;left:12px;right:12px;background:#be8ea9}.search{width:min(380px,100%);padding:10px 12px;border-radius:7px;background:#fff;border:1px solid #ddc9d5;color:var(--ink);outline:none}.scroll{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:8px;background:#fff}table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px;font-size:12px}table.weight-table{min-width:970px}col.index{width:45px}col.film{width:auto}col.rank,col.review-page,col.likes{width:85px}col.total{width:118px}col.weight-score{width:112px}col.status{width:250px}table.weight-table col.rank,table.weight-table col.review-page,table.weight-table col.likes{width:76px}th{position:sticky;top:0;background:#f7e9f0;color:#7e6172;text-align:left;font-size:11px;padding:12px 10px;font-weight:600}td{padding:11px 10px;border-top:1px solid #f1e4eb;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}td.index,th.index{text-align:center;padding:10px 3px;color:#9c8292}.group td{background:#f6e8f0;color:#78576b;font-weight:600;border-top:1px solid #dfbdcd;padding:10px 12px}.group .caption{font-weight:400} .minor{font-size:11px;color:#9b798b}td.numeric,th.numeric{text-align:center;font-variant-numeric:tabular-nums}td.result,th.result{text-align:center}td.result{white-space:normal;overflow-wrap:normal}td.numeric .caption{text-align:center}a{color:#8b5475;text-decoration:none}a:hover{text-decoration:underline}.note{border-left:3px solid #d5b4cc;background:#f6ebf2;color:#825e75;border-radius:3px 8px 8px 3px;padding:12px 15px;margin:10px 0;font-size:12px}.hidden{display:none!important}.ok{color:#5d886a}.warn{color:#926879}.caption{font-size:11px;color:#947989}.foot{font-size:11px;color:#8b7482}p{margin:8px 0}@media(max-width:700px){.page{padding:20px 10px 45px}.panel{padding:14px 12px}.summary{grid-template-columns:repeat(2,1fr)}.stat{padding:12px}.tabs button{padding:10px}td,th{padding:9px 8px}}
+  `;
+  root.innerHTML=`<style>${css}</style><section class="page"><div class="wrap"><header class="top"><div><div class="eyebrow">letterboxd</div><h1>@${escapeHTML(USER)} / review ranks</h1></div><button id="close" class="close">close ×</button></header><section class="panel"><b id="stage">starting…</b><p class="small muted" id="detail">reading public reviews</p><div class="progress"><div class="fill" id="fill"></div></div><div class="actions"><button id="stop">stop scan</button><span class="caption" id="progress"></span></div></section><div class="summary"><div class="stat"><strong id="reviews">0</strong><span>reviews found</span></div><div class="stat"><strong id="ranked">0</strong><span>ranks found</span></div><div class="stat"><strong id="top10">0</strong><span>top 10</span></div><div class="stat"><strong id="pages">0</strong><span>film pages checked</span></div></div><div class="note hidden" id="warning"></div><section class="panel"><nav class="tabs" id="tabs"></nav><div class="actions"><input id="search" class="search" type="search" placeholder="search movies…" aria-label="search movies"><button id="csv" disabled>export csv</button><button id="html" disabled>export html</button></div><p class="caption" id="count">—</p><p class="caption hidden" id="weightHint">weighted rank = 100 × (film reviews − rank + 1) ÷ (film reviews + 1). higher = better. this lightly adjusts for small review pools.</p><div class="scroll"><table><colgroup id="tableCols"><col class="index"><col class="film"><col class="rank"><col class="review-page"><col class="likes"><col class="status"></colgroup><thead><tr id="tableHead"><th class="index">#</th><th>movie / review</th><th class="numeric">rank</th><th class="numeric">page</th><th class="numeric">likes</th><th class="result">result</th></tr></thead><tbody id="rows"><tr><td colspan="6">reading reviews…</td></tr></tbody></table></div></section><p class="foot">rank = position in the film's public review-popularity list. each distinct review found in the selected film pages has its own rank. duplicates in page markup are ignored; links open individual reviews when available. likes are pulled from public review pages when available; — means unavailable, not zero. the weighted rank tab shows a 0–100 score for each found rank, using the movie's total public reviews. higher scores mean stronger popularity placement, and the formula lightly adjusts for small review pools. totals come from each letterboxd movie page, with structured data preferred; ≈ means the displayed site count is rounded. unavailable counts show —.</p></div></section>`;
+  const el=id=>root.getElementById(id);
+  const tabs=[['rank','1 · best ranks'],['date','2 · review date'],['unranked','3 · unverified'],['multiple','4 · multiple reviews'],['weighted','5 · weighted rank']]; let active='rank', query='';
+  // A smoothed relative-popularity percentile. The +1 prevents a film with
+  // only one review from receiving an automatic perfect score.
+  // 10th of 100 = 90.10; 21st of 60,000 = 99.97.
+  const weightedRank=x=>{
+    const total=filmTotals.get(x.film);
+    if(!Number.isSafeInteger(x.rank)||x.rank<1||!Number.isSafeInteger(total)||total<1||x.rank>total)return null;
+    return 100*(total-x.rank+1)/(total+1);
+  };
+  const weightedText=x=>{
+    const score=weightedRank(x);
+    if(score===null)return '—';
+    const digits=score>99.99?4:2;
+    return (filmTotalSources.get(x.film)?.approx?'≈':'')+score.toFixed(digits);
+  };
+  const countText=film=>{const n=filmTotals.get(film),meta=filmTotalSources.get(film);return n===undefined?'—':(meta?.approx?'≈':'')+n.toLocaleString();};
+  const foundStatus=x=>{const notes=[];if(x.rankShifted)notes.push('ranking may have shifted');if(x.matchType==='username')notes.push('review link unverified');if(x.scanIncomplete)notes.push('scan incomplete');return 'found'+(notes.length?' ('+notes.join('; ')+')':'');};
+  function progress(message,detail,percent){el('stage').textContent=message;el('detail').textContent=detail||'';if(percent!=null)el('fill').style.width=Math.max(0,Math.min(100,percent))+'%';}
+  function filmCounts(){const counts=new Map();for(const x of list)counts.set(x.film,(counts.get(x.film)||0)+1);return counts;}
+  function ordered(key){
+    const counts=filmCounts();let data=[...list];
+    if(key==='unranked')data=data.filter(x=>x.rank===null||x.matchType==='username'||x.rankShifted);
+    else if(key==='multiple')data=data.filter(x=>(counts.get(x.film)||0)>1).sort((a,b)=>
+      a.title.localeCompare(b.title)||((a.rank??Infinity)-(b.rank??Infinity))||(a.reviewOrder-b.reviewOrder));
+    else if(key==='weighted')data=data.filter(x=>x.rank!==null).sort((a,b)=>{
+      const ra=weightedRank(a),rb=weightedRank(b);
+      // Missing or inconsistent totals remain visible at the bottom, never scored as zero.
+      if(ra===null)return rb===null?a.rank-b.rank||a.reviewOrder-b.reviewOrder:1;
+      if(rb===null)return -1;
+      return rb-ra||a.rank-b.rank||a.reviewOrder-b.reviewOrder;
+    });
+    else if(key==='rank')data.sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity)||a.reviewOrder-b.reviewOrder);
+    else data.sort((a,b)=>a.reviewOrder-b.reviewOrder);
+    return data;
+  }
+  function display(){
+    foundCount=list.filter(x=>x.rank!==null).length;
+    el('reviews').textContent=list.length.toLocaleString();el('ranked').textContent=foundCount.toLocaleString();
+    el('top10').textContent=list.filter(x=>x.rank!==null&&x.rank<=10).length.toLocaleString();el('pages').textContent=pagesRead.toLocaleString();
+    const nav=el('tabs');nav.innerHTML='';for(const [key,label] of tabs){const b=document.createElement('button');
+      b.textContent=label+(key==='multiple'?' ('+ordered('multiple').length+')':'');
+      b.className=key===active?'active':'';b.onclick=()=>{active=key;display();};nav.appendChild(b);}
+    const counts=filmCounts();let data=ordered(active).filter(x=>x.title.toLowerCase().includes(query)||x.film.includes(query));
+    const weightTab=active==='weighted';
+    el('weightHint').classList.toggle('hidden',!weightTab);
+    el('tableCols').closest('table').classList.toggle('weight-table',weightTab);
+    el('tableCols').innerHTML=weightTab?'<col class="index"><col class="film"><col class="rank"><col class="total"><col class="weight-score"><col class="review-page"><col class="likes"><col class="status">':'<col class="index"><col class="film"><col class="rank"><col class="review-page"><col class="likes"><col class="status">';
+    el('tableHead').innerHTML=weightTab?'<th class="index">#</th><th>movie / review</th><th class="numeric">rank</th><th class="numeric">film reviews</th><th class="numeric">weighted rank</th><th class="numeric">page</th><th class="numeric">likes</th><th class="result">result</th>':'<th class="index">#</th><th>movie / review</th><th class="numeric">rank</th><th class="numeric">page</th><th class="numeric">likes</th><th class="result">result</th>';
+    const groupCount=new Set(data.map(x=>x.film)).size;
+    el('count').textContent=active==='multiple'?(data.length+' reviews · '+groupCount+' '+(groupCount===1?'movie':'movies')+' with multiple reviews'):
+      weightTab?(data.length+' ranked reviews · '+data.filter(x=>weightedRank(x)!==null).length+' with weighted ranks · sorted best to worst'):
+      data.length+' reviews · '+(listingComplete?'full account listing':'account listing may be partial');
+    let previousFilm=null;
+    el('rows').innerHTML=data.length?data.map((x,i)=>{
+      const count=counts.get(x.film)||1;
+      let group='';if(active==='multiple'&&x.film!==previousFilm){
+        group=`<tr class="group"><td colspan="6">${escapeHTML(x.title)} <span class="caption">· ${count} reviews</span></td></tr>`;
+      }previousFilm=x.film;
+      const target=x.displayUrl||x.url||x.rankUrl;
+      return group+`<tr><td class="index">${i+1}</td><td><a href="${escapeHTML(target)}" target="_blank" rel="noopener">${escapeHTML(x.title)}</a><div class="caption"><a href="${escapeHTML(x.rankPageUrl||x.rankUrl)}" target="_blank" rel="noopener">everyone's reviews</a>${count>1?' · '+count+' for this film':''}</div></td><td class="numeric">${x.rank===null?'—':x.rank.toLocaleString()}</td>${weightTab?`<td class="numeric"><a href="${escapeHTML(LB+'/film/'+x.film+'/')}" target="_blank" rel="noopener" title="${escapeHTML(filmTotalSources.get(x.film)?.source||'movie review total unavailable')}">${countText(x.film)}</a></td><td class="numeric" title="${escapeHTML(weightedRank(x)===null?'film total unavailable or smaller than rank':'higher scores = better relative placement')}">${weightedText(x)}</td>`:''}<td class="numeric">${x.rank===null?(x.pagesChecked||'—'):x.foundPage}</td><td class="numeric">${x.likes===null||x.likes===undefined?'—':x.likes.toLocaleString()}</td><td class="result ${x.rank===null||x.matchType==='username'||x.rankShifted||x.scanIncomplete?'warn':'ok'}">${escapeHTML(x.status)}</td></tr>`;
+    }).join(''):`<tr><td colspan="${weightTab?8:6}">no matching reviews</td></tr>`;
+    el('csv').disabled=!list.length;el('html').disabled=!list.length;
+    if(errors.length){el('warning').classList.remove('hidden');el('warning').textContent=errors.slice(-5).join(' · ');}else el('warning').classList.add('hidden');
+  }
+  const stop=()=>{cancelled=true;el('stop').disabled=true;progress('stopped','partial results are available');display();};
+  el('stop').onclick=stop;window.__lbRankClose=()=>{cancelled=true;frame.remove();delete window.__lbRankClose};el('close').onclick=window.__lbRankClose;el('search').oninput=e=>{query=e.target.value.toLowerCase().trim();display()};
+  function saveFile(contents,filename,type){const b=new Blob([contents],{type}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';root.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+  const csvEscape=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+  el('csv').onclick=()=>{
+    const rows=ordered(active);const counts=filmCounts();
+    const headings=['movie','review_url_if_verified','ranked_page','rank','rank_page','likes','result','pages_checked','account_review_order','match_method','reviews_for_same_film','film_total_public_reviews','film_total_approximate','film_total_source','weighted_rank_score_0_to_100','rank_may_have_shifted'];
+    const data=[headings,...rows.map(x=>[x.title,x.matchType==='username'?'':x.url||'',x.rankPageUrl||x.rankUrl,x.rank??'',x.foundPage??'',x.likes??'',x.status,x.pagesChecked,x.fromProfile?x.reviewOrder+1:'',x.matchType??'',counts.get(x.film)||1,filmTotals.get(x.film)??'',filmTotalSources.get(x.film)?.approx?'yes':'no',filmTotalSources.get(x.film)?.source??'',weightedRank(x)??'',x.rankShifted?'yes':'no'])];
+    saveFile('\ufeff'+data.map(x=>x.map(csvEscape).join(',')).join('\r\n'),`letterboxd_${USER}_${active}_review_ranks.csv`,'text/csv;charset=utf-8');
+  };
+  el('html').onclick=()=>{
+    const counts=filmCounts();
+    const cssReport=`@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap');*{box-sizing:border-box}body{margin:0;background:#fff0f5;color:#57424f;text-transform:lowercase;font:13px/1.6 'Archivo',sans-serif}.wrap{max-width:1000px;margin:auto;padding:38px 20px}h1{font:400 48px/1.2 'Elsie',serif;color:#77536b}h2{font:400 28px 'Elsie',serif;color:#77536b;margin-top:35px}table{border-collapse:collapse;background:#fff;width:100%;margin-bottom:30px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ebd6e0;vertical-align:top}th,.group td{background:#f7e9f0}a{color:#8b5475;text-decoration:none}.foot,.caption{color:#987b8b;font-size:12px}`;
+    function rowsFor(key){const a=ordered(key);let previous=null;return a.map(x=>{
+      let group='';if(key==='multiple'&&x.film!==previous){group=`<tr class="group"><td colspan="5">${escapeHTML(x.title)} · ${counts.get(x.film)} reviews by this account</td></tr>`;}previous=x.film;
+      const href=x.displayUrl||x.url||x.rankUrl;
+      return group+`<tr><td><a href="${escapeHTML(href)}">${escapeHTML(x.title)}</a></td><td>${x.rank??'—'}</td>${key==='weighted'?`<td>${countText(x.film)}</td><td>${weightedText(x)}</td>`:''}<td>${x.likes??'—'}</td><td><a href="${escapeHTML(x.rankPageUrl||x.rankUrl)}">page ${x.foundPage??'—'}</a></td><td>${escapeHTML(x.status)}</td></tr>`;
+    }).join('');}
+    const sections=tabs.map(([key,title])=>`<section><h2>${escapeHTML(title)} (${ordered(key).length})</h2>${key==='weighted'?'<p class="foot">weighted rank = 100 × (film reviews − rank + 1) ÷ (film reviews + 1). higher = better; unavailable or inconsistent totals show —.</p>':''}<table><thead><tr><th>movie / review</th><th>rank</th>${key==='weighted'?'<th>total film reviews</th><th>weighted rank</th>':''}<th>likes</th><th>film reviews page</th><th>result</th></tr></thead><tbody>${rowsFor(key)}</tbody></table></section>`).join('');
+    saveFile(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${USER} / review ranks</title><style>${cssReport}</style></head><body><main class="wrap"><h1>@${USER} / review ranks</h1><p class="foot">${list.length} reviews · ${list.filter(x=>x.rank!==null).length} ranks found · ${listingComplete?'full account listing':'partial account listing'}</p><p class="foot">a dash in the likes column means the public like count could not be verified. zero means zero likes were reported. weighted rank = 100 × (film reviews − rank + 1) / (film reviews + 1), scored 0–100 (higher is better). the film total is from letterboxd movie metadata. a dash means the movie total was unavailable. a ≈ prefix means the movie only showed a rounded count. username-only matches link to the ranked film page.</p>${sections}</main></body></html>`,`letterboxd_${USER}_review_ranks.html`,'text/html;charset=utf-8');
+  };
+  async function requestPage(url){
+    if(cancelled)throw Error('stopped'); const u=new URL(url,LB);if(u.origin!==LB)throw Error('outside letterboxd');
+    const wait=700-(Date.now()-lastCall);if(wait>0)await sleep(wait);if(cancelled)throw Error('stopped');lastCall=Date.now();
+    let response;try{response=await fetch('https://proxy.cors.dev/'+u.href,{credentials:'omit',redirect:'follow'});}catch{throw Error('relay unavailable (network or cors)')};
+    if(!response.ok)throw Error('http '+response.status+' for '+u.pathname);
+    const html=await response.text();if(!html||/cf-challenge|cf-turnstile|challenge-platform|just a moment|verify you are human/i.test(html.slice(0,4000)))throw Error('letterboxd access challenge');
+    return new DOMParser().parseFromString(html,'text/html');
+  }
+  // Letterboxd exposes review likes in a data-likes-page widget with a
+  // data-count value. Only attribute counts to the *matching review URL*;
+  // never confuse liking a film with likes received by a written review.
+  function parseLikeCount(raw){
+    if(raw===null||raw===undefined)return null;
+    const str=cleanText(raw).toLowerCase();
+    const m=str.match(/^(\d[\d,]*(?:\.\d+)?)\s*([kmb])?\s*(?:likes?)?$/i);
+    if(!m)return null;
+    const number=Number(m[1].replace(/,/g,''));
+    const value=number*({k:1e3,m:1e6,b:1e9}[m[2]||'']||1);
+    return Number.isSafeInteger(value)?value:Math.round(value);
+  }
+  function likePathForReview(reviewUrl){
+    const review=canonicalReview(reviewUrl);
+    if(!review)return null;
+    return new URL(review.url).pathname+'likes/';
+  }
+  function readReviewLikes(scope,reviewUrl,allowSingle=false){
+    const expected=reviewUrl?likePathForReview(reviewUrl):null;
+    const all=[...scope.querySelectorAll('[data-likes-page],a[href*="/likes/"],[data-like-count],[data-likes-count]')];
+    const own=reviewUrl?canonicalReview(reviewUrl):null;
+    for(const node of all){
+      const link=node.getAttribute('data-likes-page')||node.getAttribute('href')||'';
+      if(!link||!expected)continue;
+      let path;try{path=new URL(link,LB).pathname}catch{continue}
+      if(path!==expected)continue;
+      for(const raw of [node.getAttribute('data-count'),node.getAttribute('data-like-count'),node.getAttribute('data-likes-count'),node.querySelector('.count,.like-count')?.textContent,node.textContent]){
+        const likes=parseLikeCount(raw);if(likes!==null)return likes;
+      }
+    }
+    // A full review document may include comments and sidebar widgets for
+    // other people's reviews. Never borrow one of their counts as this review's.
+    // On a full page we require the exact review-specific likes URL above.
+    if(!allowSingle||scope.nodeType===9)return null;
+    for(const node of all){
+      if(!node.hasAttribute('data-likes-page'))continue;
+      if(own&&node.hasAttribute('data-owner')&&node.getAttribute('data-owner').toLowerCase()!==own.user)continue;
+      const val=parseLikeCount(node.getAttribute('data-count'));
+      if(val!==null)return val;
+    }
+    for(const selector of ['[data-review-like-count]','[data-like-count]','[data-likes-count]','.review-likes .count','.review-like .count','.review-like-count','.review-likes-count','.like-count']){
+      for(const node of scope.querySelectorAll(selector)){
+        const val=parseLikeCount(node.getAttribute('data-review-like-count')||node.getAttribute('data-like-count')||node.getAttribute('data-likes-count')||node.textContent);
+        if(val!==null)return val;
+      }
+    }
+    return null;
+  }
+  // A film's JSON-LD reviewCount counts WRITTEN reviews, unlike ratingCount.
+  // A review-count widget on the same film page is a backup when JSON-LD is absent.
+  function parseFilmCount(raw){
+    if(raw===null||raw===undefined)return null;
+    if(typeof raw==='number')return Number.isSafeInteger(raw)&&raw>0?{value:raw,approx:false}:null;
+    let value=cleanText(raw).replace(/[\u00a0\u202f]/g,'').replace(/,/g,'').toLowerCase();
+    const m=value.match(/^(\d+(?:\.\d+)?)\s*([kmb])?$/i);
+    if(!m)return null;
+    const scale={k:1000,m:1000000,b:1000000000}[m[2]]||1;
+    const num=Number(m[1])*scale;
+    return Number.isFinite(num)&&num>0&&num<Number.MAX_SAFE_INTEGER?
+      {value:Math.round(num),approx:!!m[2]}:null;
+  }
+  function filmReviewTotal(doc,film){
+    // Prefer exact site-published JSON-LD, including graph/array variants.
+    for(const script of doc.querySelectorAll('script[type*="ld+json"]')){
+      let body=script.textContent||'';
+      body=body.replace(/\/\*\s*<!\[CDATA\[\s*\*\//g,'').replace(/\/\*\s*\]\]>\s*\*\//g,'').trim();
+      let json;
+      try{json=JSON.parse(body);}catch{json=null;}
+      if(json!==null){
+        const queue=Array.isArray(json)?[...json]:[json];
+        let inspected=0;
+        while(queue.length&&inspected++<30){
+          const obj=queue.shift();if(!obj||typeof obj!=='object')continue;
+          if(Array.isArray(obj)){queue.push(...obj);continue;}
+          const aggregate=obj.aggregateRating;
+          const ratings=Array.isArray(aggregate)?aggregate:[aggregate];
+          for(const rating of ratings){
+            const total=parseFilmCount(rating?.reviewCount);
+            if(total)return {...total,source:'film JSON-LD'};
+          }
+          if(obj['@graph'])queue.push(obj['@graph']);
+          if(obj.mainEntity)queue.push(obj.mainEntity);
+          if(obj.itemListElement)queue.push(obj.itemListElement);
+        }
+      }
+      // If a wrapping comment or a minor formatting difference breaks JSON,
+      // still read reviewCount specifically from the JSON-LD script, NOT ratingCount.
+      const m=body.match(/["']reviewCount["']\s*:\s*["']?([\d,.]+\s*[kmb]?)/i);
+      if(m){const total=parseFilmCount(m[1]);if(total)return {...total,source:'film structured data'};}
+    }
+    // Some film pages surface the written-review count as an exact number
+    // next to a review link. Only use elements explicitly labeled 'reviews'.
+    const candidates=[];
+    const slug='/film/'+film+'/';
+    for(const node of doc.querySelectorAll('[data-review-count],[data-reviews-count],[itemprop="reviewCount"],[data-reviewcount]')){
+      const raw=node.getAttribute('data-review-count')||node.getAttribute('data-reviews-count')||
+        node.getAttribute('data-reviewcount')||node.getAttribute('content')||node.textContent;
+      candidates.push(raw);
+    }
+    for(const link of doc.querySelectorAll('a[href]')){
+      let path='';try{path=new URL(link.getAttribute('href'),LB).pathname;}catch{continue;}
+      if(!path.startsWith(slug+'reviews/'))continue;
+      candidates.push(link.getAttribute('title'),link.getAttribute('aria-label'));
+      const count=link.querySelector('.count,[data-count]');
+      if(count)candidates.push(count.getAttribute('data-count'),count.textContent);
+      const label=cleanText(link.textContent);
+      const near=cleanText(link.parentElement?.textContent);
+      for(const str of [label,near]){
+        // A number must occur right beside the word reviews, not in an unrelated link.
+        const m=str.match(/(?:^|\s)([\d,.]+\s*[kmb]?)\s+(?:public\s+)?reviews\b/i)||
+          str.match(/\breviews\s*\(?\s*([\d,.]+\s*[kmb]?)\s*\)?/i);
+        if(m)candidates.push(m[1]);
+      }
+    }
+    for(const raw of candidates){const total=parseFilmCount(raw);if(total)return {...total,source:'film review counter'};}
+    return null;
+  }
+  function pageLink(doc,prefix,current){
+    const cand=[...doc.querySelectorAll('a[href]')].filter(a=>{try{let u=new URL(a.getAttribute('href'),LB);return u.origin===LB&&u.pathname.startsWith(prefix)}catch{return false}});
+    const next=cand.find(a=>a.matches('a.paginate-next,a.next,a[rel="next"],.pagination .next')||/^next\b/i.test(cleanText(a.textContent)));
+    if(next){const u=new URL(next.getAttribute('href'),LB);if(u.href!==current)return u.href;}
+    const pageNum=+(new URL(current).pathname.match(/\/page\/(\d+)\//)||[])[1]||1;
+    for(const a of cand){const u=new URL(a.getAttribute('href'),LB),p=+(u.pathname.match(/\/page\/(\d+)\//)||[])[1];if(p===pageNum+1)return u.href;}
+    return null;
+  }
+  function fromProfileAnchor(a){
+    try {
+      const u=new URL(a.getAttribute('href'),LB);
+      if(u.hostname.replace(/^www\./,'')!=='letterboxd.com')return null;
+      const m=u.pathname.match(/^\/([a-z0-9_.-]+)\/$/i);
+      return m?m[1].toLowerCase():null;
+    }catch{return null;}
+  }
+  function profileReviewCards(doc){
+    const primary='article.js-production-viewing, article.production-viewing, li.js-production-viewing, li.production-viewing, li.film-detail, article.film-detail, li.review, article.review, .review-tile, .review-item';
+    const secondary='.js-production-viewing, .production-viewing, .film-detail, .js-listitem, .listitem';
+    const container=doc.querySelector('#content,main')||doc.body;
+    let nodes=[...container.querySelectorAll(primary)];
+    // Prefer an actual review entry over its encompassing display wrapper.
+    // A single review may be represented by several nested class names.
+    if(!nodes.length)nodes=[...container.querySelectorAll(secondary)];
+    // For a mixed layout, include old and new families, without counting their wrappers again.
+    else for(const n of container.querySelectorAll(secondary)){
+      if(!nodes.some(p=>p===n||p.contains(n)||n.contains(p)))nodes.push(n);
+    }
+    nodes.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+    return nodes.filter(n=>!nodes.some(other=>other!==n&&n.contains(other)));
+  }
+  function personalReviews(doc){
+    const container=doc.querySelector('#content,main')||doc.body;
+    let cards=profileReviewCards(doc);
+    if(!cards.length)cards=[...container.querySelectorAll('h2 a[href],h3 a[href]')].map(a=>a.closest('li,article')||a.parentElement);
+    const out=[],unique=new Set();
+    for(const card of cards){
+      const links=[...card.querySelectorAll('a[href]')];
+      // The same film may have /film/slug/, /film/slug/1/, /film/slug/2/ etc.
+      // Never deduplicate them using the film slug alone.
+      const reviews=[...new Map(links.map(a=>[canonicalReview(a.getAttribute('href'),USER)?.url,a]).filter(([u])=>!!u)).entries()];
+      for(const [url,anchor] of reviews){
+        if(unique.has(url))continue;
+        unique.add(url);const c=canonicalReview(url,USER);
+        const filmAnchor=links.find(a=>{try{return new URL(a.getAttribute('href'),LB).pathname.match(/^\/film\/[a-z0-9-]+\/$/i)}catch{return false}});
+        const heading=card.querySelector('h2,h3');
+        const title=cleanText(card.getAttribute('data-film-name')||filmAnchor?.getAttribute('title')||filmAnchor?.textContent||anchor.getAttribute('title')||heading?.textContent||card.querySelector('img[alt]')?.getAttribute('alt'))||c.film.replace(/-/g,' ');
+        out.push({...c,title,likes:readReviewLikes(card,url,reviews.length===1)});
+      }
+    }
+    return out;
+  }
+  function filmReviewCards(doc,film){
+    const primary='article.js-production-viewing, article.production-viewing, li.js-production-viewing, li.production-viewing, li.film-detail, article.film-detail, li.review, article.review, .review-tile, .review-item';
+    const secondary='.js-production-viewing, .production-viewing, .film-detail, .js-listitem, .listitem';
+    const content=doc.querySelector('#content,main')||doc.body;
+    let candidates=[...content.querySelectorAll(primary)];
+    if(!candidates.length)candidates=[...content.querySelectorAll(secondary)];
+    else for(const n of content.querySelectorAll(secondary)){
+      if(!candidates.some(p=>p===n||p.contains(n)||n.contains(p)))candidates.push(n);
+    }
+    candidates.sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+    // One *review entry* = one rank slot. A wrapper containing entries is not an entry.
+    candidates=candidates.filter(n=>!candidates.some(other=>other!==n&&n.contains(other)));
+    function extract(row){
+      const anchors=[...row.querySelectorAll('a[href]')];
+      const allUrls=[...new Set(anchors.map(a=>canonicalReview(a.getAttribute('href')))
+        .filter(c=>c&&c.film===film).map(c=>c.url))];
+      let user=null;
+      for(const key of ['data-username','data-user','data-owner','data-person']){
+        const value=row.getAttribute(key);
+        if(value&&/^[a-z_][a-z0-9_.-]{0,99}$/i.test(value)){user=value.toLowerCase();break;}
+      }
+      const preferred=row.querySelectorAll('.attribution a[href],.film-detail-meta a[href],.person-summary a[href],a.name[href],a.avatar[href],a.avatar-link[href],a[href][data-person],.production-viewing__person a[href]');
+      for(const a of preferred){const u=fromProfileAnchor(a);if(u){user=u;break;}}
+      if(!user){const people=[...new Set(anchors.map(fromProfileAnchor).filter(Boolean))];if(people.length===1)user=people[0];}
+      if(!user&&allUrls.length){const owners=[...new Set(allUrls.map(u=>canonicalReview(u).user))];if(owners.length===1)user=owners[0];}
+      // An attributed entry may have several links, but only its owner's review URLs
+      // can identify the entry; incidental links to other accounts are ignored.
+      const urls=user?allUrls.filter(u=>canonicalReview(u).user===user):allUrls;
+      const viewingId=row.getAttribute('data-viewing-id')||row.getAttribute('data-review-id')||row.getAttribute('data-id')||'';
+      const body=cleanText(row.querySelector('.js-review-body,.film-detail-content .body-text,.review-body,.review-text')?.textContent||'');
+      const date=row.querySelector('time[datetime]')?.getAttribute('datetime')||row.getAttribute('data-date')||'';
+      const key=urls.length===1?'url:'+urls[0]:viewingId?'view:'+viewingId:null;
+      const likesByUrl={};
+      for(const url of urls){
+        const n=readReviewLikes(row,url,urls.length===1);
+        if(n!==null)likesByUrl[url]=n;
+      }
+      const likes=urls.length===1?(likesByUrl[urls[0]]??null):null;
+      return (user||urls.length)?{user,urls,key,viewingId,likesByUrl,likes}:null;
+    }
+    let parsed=candidates.map(extract).filter(Boolean);
+    // If the layout omits recognizable cards, use actual review links rather
+    // than inventing ranks from headings or navigation.
+    if(!parsed.length){
+      const seen=new Set(),fallback=[];
+      for(const a of content.querySelectorAll('a[href]')){
+        const c=canonicalReview(a.getAttribute('href'));
+        if(!c||c.film!==film||seen.has(c.url))continue;
+        seen.add(c.url);fallback.push({user:c.user,urls:[c.url],key:'url:'+c.url,likesByUrl:{},likes:null});
+      }
+      return {rows:fallback,duplicates:0,selector:fallback.length?'review links only':'none'};
+    }
+    // When both a legacy and a modern card render the same review, keep its
+    // first appearance. Different /1/ and /2/ versions remain separate.
+    const unique=[],byKey=new Map();let duplicates=0;
+    for(const row of parsed){
+      if(row.key&&byKey.has(row.key)){
+        duplicates++;
+        const previous=byKey.get(row.key);
+        Object.assign(previous.likesByUrl,row.likesByUrl);
+        if(previous.likes===null&&row.likes!==null)previous.likes=row.likes;
+        continue;
+      }
+      if(row.key)byKey.set(row.key,row);
+      unique.push(row);
+    }
+    return {rows:unique,duplicates,selector:'review entries'};
+  }
+  try{
+    progress('finding reviews…','checking @'+USER);
+    let url=LB+'/'+USER+'/reviews/films/',seenPages=new Set(),page=0;
+    while(url&&page<750&&list.length<REVIEW_LIMIT){if(cancelled)break;if(seenPages.has(url)){partial=true;errors.push('review listing repeated a page');break}seenPages.add(url);page++;
+      let doc;try{doc=await requestPage(url)}catch(e){partial=true;errors.push('review listing: '+e.message);break}
+      const entries=personalReviews(doc);if(!entries.length){partial=true;errors.push('review list could not be parsed on page '+page);break}
+      for(const item of entries){if(list.length>=REVIEW_LIMIT)break;if(seen.has(item.url))continue;seen.add(item.url);const record={...item,likes:item.likes??null,reviewOrder:list.length,rank:null,foundPage:null,matchType:null,pagesChecked:0,status:'waiting',fromProfile:true,rankUrl:LB+'/film/'+item.film+'/reviews/by/activity/'};list.push(record);if(!byFilm.has(item.film))byFilm.set(item.film,[]);byFilm.get(item.film).push(record)}
+      progress('finding reviews…',list.length+' reviews · page '+page,Math.min(15,page*2));display();
+      url=pageLink(doc,'/'+USER+'/reviews/films/',url);
+    }
+    listingComplete=!partial&&!cancelled&&!url;
+    if(list.length>=REVIEW_LIMIT&&!listingComplete){partial=true;errors.push('review limit reached; some reviews were not scanned')}
+    if(!list.length){progress('no reviews available','no usable review entries could be read');display();return}
+    let j=0;const total=byFilm.size;
+    for(const [film,targets] of byFilm){if(cancelled)break;j++;
+      progress('checking movie total…',j+' / '+total+' movies · '+film.replace(/-/g,' '),15+85*(j-1)/total);
+      try{
+        const filmDoc=await requestPage(LB+'/film/'+film+'/');
+        const count=filmReviewTotal(filmDoc,film);
+        if(count){filmTotals.set(film,count.value);filmTotalSources.set(film,count);totalsRead++;}
+        else{totalsMissing++;filmTotalSources.set(film,{source:'not published on the film page'});}
+      }catch(e){totalsMissing++;filmTotalSources.set(film,{source:'movie request failed: '+e.message});}
+      display();
+      const prefix='/film/'+film+'/reviews/';let next=LB+prefix+'by/activity/',local=new Set(),rankOffset=0,depth=0,
+        seenReviewUrls=new Set(),seenAnonymousKeys=new Set(),reason='',ownerHits=[],shifted=false,ignoredDuplicates=0;
+      // Always look through all requested pages for *all* reviews of this film.
+      // Finding one matching review must not end the film scan.
+      while(next&&depth<DEPTH){
+        if(cancelled)break;
+        if(local.has(next)){reason='pagination repeated a URL';break}local.add(next);depth++;
+        progress('checking review popularity…',j+' / '+total+' films · '+film.replace(/-/g,' ')+' · page '+depth,
+          15+85*((j-1)+Math.min(1,depth/DEPTH))/total);
+        let doc;try{doc=await requestPage(next)}catch(e){reason=e.message;break}
+        const parsed=filmReviewCards(doc,film),current=parsed.rows;pagesRead++;
+        if(!current.length){reason='no recognizable review entries ('+parsed.selector+')';break}
+        if(current.length>60){reason='unexpected number of review cards ('+current.length+'); cannot trust ranks';break}
+        ignoredDuplicates+=parsed.duplicates;
+        // A few overlapping cards across page boundaries can happen if the
+        // popularity sort changes during a scan. They are not an excuse to drop
+        // the rest of the film's results. Keep the observed *page position*.
+        const overlap=current.filter(row=>row.urls.some(u=>seenReviewUrls.has(u)) ||
+          (row.key&&!row.key.startsWith('url:')&&seenAnonymousKeys.has(row.key))).length;
+        if(depth>1&&overlap>=Math.max(3,Math.ceil(current.length*.85))){
+          reason='ranked pages repeated most entries; relay cache or ranking moved';shifted=true;break;
+        }
+        if(overlap)shifted=true;
+        for(let i=0;i<current.length;i++){
+          const row=current[i],position=rankOffset+i+1;
+          const duplicateOfPriorPage=row.urls.some(u=>seenReviewUrls.has(u))||
+            (row.key&&!row.key.startsWith('url:')&&seenAnonymousKeys.has(row.key));
+          for(const u of row.urls)seenReviewUrls.add(u);
+          if(row.key&&!row.key.startsWith('url:'))seenAnonymousKeys.add(row.key);
+          if(duplicateOfPriorPage)continue; // don't count the same review twice
+          const ownerLinks=[...new Set(row.urls.filter(u=>canonicalReview(u)?.user===USER))];
+          if(row.user===USER||ownerLinks.length){
+            ownerHits.push({rank:position,page:depth,urls:ownerLinks,sourcePage:next,shifted:overlap>0,key:row.key,likesByUrl:row.likesByUrl,likes:row.likes});
+          }
+        }
+        // Advance by the number of *actual review rows*. A duplicated HTML card
+        // on this page no longer consumes a rank, but a page overlap does.
+        rankOffset+=current.length;
+        next=pageLink(doc,prefix,next);
+      }
+      // A ranked review may be missing from the profile list: append it as a
+      // distinct review rather than overwriting another review of the film.
+      const identified=new Set(),unknownHits=[];
+      for(const hit of ownerHits){
+        if(hit.urls.length===1){
+          const url=hit.urls[0];if(identified.has(url))continue;identified.add(url);
+          let record=targets.find(x=>x.url===url);
+          if(!record){
+            const canonical=canonicalReview(url,USER);
+            record={...canonical,title:targets[0].title,reviewOrder:list.length,fromProfile:false,
+              rank:null,foundPage:null,matchType:null,likes:null,pagesChecked:0,status:'waiting',
+              rankUrl:LB+'/film/'+film+'/reviews/by/activity/'};
+            list.push(record);targets.push(record);seen.add(record.url);
+          }
+          record.rank=hit.rank;record.foundPage=hit.page;record.pagesChecked=depth;
+          if(hit.likesByUrl&&hit.likesByUrl[url]!==undefined)record.likes=hit.likesByUrl[url];
+          record.matchType='exact';record.rankPageUrl=hit.sourcePage;record.displayUrl=record.url;
+          record.rankShifted=shifted||hit.shifted;
+          record.status='found';
+        }else{
+          // The username identifies a ranked entry, but multiple reviews of
+          // one film cannot be paired to /1/, /2/ without the exact link.
+          unknownHits.push(hit);
+        }
+      }
+      const unmatched=targets.filter(x=>x.rank===null);
+      for(const hit of unknownHits){
+        let record=unmatched.shift();
+        if(!record){
+          record={title:targets[0].title,film,user:USER,version:'',url:null,
+            reviewOrder:list.length,fromProfile:false,rank:null,foundPage:null,matchType:null,likes:null,
+            pagesChecked:0,status:'waiting',rankUrl:LB+'/film/'+film+'/reviews/by/activity/'};
+          list.push(record);targets.push(record);
+        }
+        record.rank=hit.rank;record.foundPage=hit.page;record.pagesChecked=depth;
+        if(hit.likes!==null&&hit.likes!==undefined)record.likes=hit.likes;
+        record.matchType='username';record.rankPageUrl=hit.sourcePage;
+        record.displayUrl=hit.sourcePage;
+        record.rankShifted=shifted||hit.shifted;
+        record.status='found';
+      }
+      const status=reason?'unverified: '+reason:cancelled?'stopped':next?
+        'not found in first '+rankOffset+' ranked reviews':'not found in accessible ranking';
+      for(const x of targets){x.pagesChecked=depth;if(x.rank===null)x.status=status;else{x.scanIncomplete=!!reason;x.status=foundStatus(x);}}
+      filmsDone++;
+      if(reason){errors.push(film+': '+reason);partial=true;}
+      else if(shifted){errors.push(film+': reviews overlapped between pages; ranks are observed page positions');partial=true;}
+      // Identical HTML cards within one page are normal parser duplicates, not a failure.
+      display();el('progress').textContent=filmsDone+' / '+total+' films'+(ignoredDuplicates?' · '+ignoredDuplicates+' duplicate html cards ignored':'');
+    }
+    if(totalsMissing){
+      errors.push(totalsMissing+' movie totals unavailable out of '+total+' films; hover over the — in the weighted rank tab for the reason');
+    }
+    // Review pages supply an exact count when the list cards do not.
+    // This also covers reviews that did not rank within the selected pages.
+    const missing=list.filter(x=>x.likes===null&&x.url&&canonicalReview(x.url,USER));
+    let verifiedLikes=0,failedLikes=0;
+    for(let i=0;i<missing.length&&!cancelled;i++){
+      const x=missing[i];
+      progress('checking likes…',(i+1)+' / '+missing.length+' review pages · '+x.title,100);
+      try{
+        const doc=await requestPage(x.url);
+        const value=readReviewLikes(doc,x.url,true);
+        if(value!==null){x.likes=value;verifiedLikes++;}else failedLikes++;
+      }catch(e){
+        failedLikes++;
+      }
+      if(i%5===0||i===missing.length-1){display();el('progress').textContent='likes checked '+(i+1)+' / '+missing.length;}
+    }
+    if(failedLikes)errors.push(failedLikes+' like counts unavailable (— is not zero)');
+    if(cancelled){for(const x of list)if(x.status==='waiting')x.status='not checked';progress('stopped','partial results are available',100)}
+    else{for(const x of list)if(x.status==='waiting')x.status='not checked';progress('scan finished',foundCount+' ranks found · '+list.length+' reviews · '+pagesRead+' film pages · '+list.filter(x=>x.likes!==null).length+' like counts · '+totalsRead+' movie totals',100)}
+    display();el('stop').disabled=true;
+  }catch(e){errors.push(e.message);progress('scan interrupted',e.message);display();el('stop').disabled=true;}
+ })();
+}
+function usernameValue(s){s=String(s||'').trim();if(/^https?:\/\//i.test(s)){try{const u=new URL(s);if(!['letterboxd.com','www.letterboxd.com'].includes(u.hostname.toLowerCase()))return '';s=u.pathname.split('/').filter(Boolean)[0]||''}catch{return ''}}return /^[a-z0-9_]{1,35}$/i.test(s)?s.toLowerCase():''}
+document.getElementById('setup').addEventListener('submit',e=>{e.preventDefault();const user=usernameValue(document.getElementById('username').value);if(!user){document.getElementById('hint').textContent='enter a valid username';return};const max=Number(document.getElementById('limit').value),depth=Number(document.getElementById('depth').value);if(!Number.isInteger(max)||max<0||max>10000||!Number.isInteger(depth)||depth<1||depth>300){document.getElementById('hint').textContent='check the review and page limits';return};document.getElementById('hint').textContent='reading public pages…';startRankChecker(user,max,depth)});
+</script></body></html>

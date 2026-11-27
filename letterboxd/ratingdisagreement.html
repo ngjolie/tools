@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>letterboxd · rating disagreement checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}body{margin:0;background:var(--pink);color:var(--ink);text-transform:lowercase;font:13px/1.6 'Archivo',Arial,sans-serif;-webkit-font-smoothing:antialiased}h1,h2,h3{font-family:'Elsie',Georgia,serif;font-weight:400;color:#76556a}h1{font-size:clamp(40px,6vw,64px);line-height:1.15;margin:8px 0 12px;letter-spacing:-.6px}h2{font-size:26px;margin:0 0 12px}h3{font-size:20px;margin:0 0 9px}p{margin:6px 0 12px;color:#776171}a{color:#895a78;text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:850px;margin:auto;padding:clamp(26px,6vw,53px) 18px 70px}body.results main{max-width:1080px;padding:26px 18px 65px}.eyebrow{font-size:11px;letter-spacing:.18em;color:#986f85}.features{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 24px}.features span{font-size:12px;border:1px solid #ebd4df;border-radius:99px;padding:5px 10px;background:#fff8fb;color:#735a68}.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:20px 22px;margin:15px 0;box-shadow:0 2px 8px #6c385007}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.form-row{align-items:flex-end}label{display:block;font-size:12px;font-weight:600;color:#795c6d;margin:0 0 7px}.field{flex:1;min-width:210px}input,select,button{font-family:'Archivo',Arial,sans-serif;text-transform:lowercase}input,select{background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:10px 12px;font-size:13px;min-height:41px}input:focus,select:focus,button:focus-visible{outline:2px solid #e6bccf;outline-offset:2px}.field input{width:100%}button{background:#f1dfe9;border:1px solid #dfbece;color:#624757;border-radius:7px;padding:10px 14px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap}button:hover{background:#ead0de}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:#e8c5d6;border-color:#d9adc2}button.primary:hover{background:#e2b8cd}button.quiet{background:#fffafd;border-color:var(--line)}
+.note{border-left:3px solid #c9b5dc;background:#f5eefa;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:16px 0;color:#766281;font-size:12px}.note.warning{background:#fff6ea;border-color:#dfb997;color:#826b5b}.muted{color:var(--muted)}.small{font-size:12px}.fine{color:#907987;font-size:12px}.hidden{display:none!important}footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}.head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}.stat{border:1px solid #e8d5df;border-radius:9px;padding:13px 15px;background:#f5e8ee}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}.stat b{display:block;font-size:25px;line-height:1.4;color:#604858;font-weight:700;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:#806977}
+.progress{height:5px;background:#f1dee8;border-radius:100px;overflow:hidden;margin:11px 0 8px}.progress>div{background:#c5a7d7;height:100%;width:0%;transition:width .2s}.status-row{display:flex;justify-content:space-between;gap:14px;align-items:center}.status-label{font-weight:600;font-size:13px}.meta{font-size:11px;color:#947989}.score-details{display:grid;grid-template-columns:1fr auto;gap:15px;align-items:center}.score-details strong{color:#795369}.score-breakdown{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}.pill{border-radius:99px;padding:5px 10px;background:#f6e9f0;border:1px solid #ead2e0;font-size:11px;color:#79566a}.pill:nth-child(2){background:#eee8f9}.pill:nth-child(3){background:#e9f2eb}.formula{font-size:12px;color:#816e79;margin:8px 0}.right{margin-left:auto}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:15px}.tabs button{background:transparent;border:0;border-radius:0;padding:10px 13px 11px;font-size:12px;color:#957989;font-weight:500;position:relative;white-space:normal}.tabs button.active{color:#66465c}.tabs button.active:after{content:'';position:absolute;height:2px;bottom:-1px;left:10px;right:10px;background:#be8ea9}
+.filterbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:8px}.filterbar .flex{flex:1;min-width:230px}.filterbar input{width:100%}.filterbar .sort{width:194px;max-width:100%}.counts{font-size:12px;color:#8a7281;margin:12px 0}.scroll{max-height:68vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:720px;font-size:12px}col.index{width:42px}col.movie{width:30%}col.yours{width:91px}col.crowd{width:92px}col.gap{width:99px}col.votes{width:126px}col.result{width:auto}thead th{background:#f7e9f0;color:#7e6172;font-weight:600;font-size:11px;text-align:left;padding:11px 10px;position:sticky;top:0;z-index:1}td{padding:10px 10px;border-top:1px solid #f1e4eb;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}th.center,td.center{text-align:center;font-variant-numeric:tabular-nums}td.index{color:#9c8292}.movie-name{font-weight:600;color:#845571}.sub{font-size:11px;color:#9a8391;margin-top:3px}.positive{color:#56866c;font-weight:600}.negative{color:#a16a88;font-weight:600}.neutral{color:#8b7582}.flag{font-size:11px;background:#e9f3eb;color:#5d8064;padding:3px 7px;border-radius:5px;white-space:nowrap}.flag.cold{background:#f5e5ed;color:#94647d}.flag.grey{background:#f3edf2;color:#8c7583}.no-data{color:#907c88}.count-foot{color:#977e8d;font-size:11px;margin:10px 0}
+@media(max-width:700px){body.results main{padding:20px 10px 40px}.panel{padding:15px 13px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:11px}.head-row{flex-direction:column}.filterbar .sort{width:auto;flex:1}.scroll{max-height:65vh}table{min-width:760px}col.movie{width:28%}}@media(max-width:500px){.form-row .field{flex:1 0 100%}.form-row button.primary{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<section id="welcome">
+<div class="eyebrow">letterboxd</div><h1>rating disagreement checker</h1>
+<div class="features"><span>your ratings vs. the crowd</span><span>biggest disagreements</span><span>contrarian score</span><span>higher + lower</span><span>csv + html</span></div>
+<section class="panel"><h2>username</h2><form id="setup" class="row form-row"><div class="field"><label for="username">letterboxd username</label><input id="username" required autocomplete="off" spellcheck="false" placeholder="username"></div><button class="primary" type="submit">check my ratings</button></form><p class="small muted" id="setup-hint" aria-live="polite">see which movies you rated furthest above or below the letterboxd community, and how often your ratings go against popular opinion.</p></section>
+<div class="note"><b>no import or login needed.</b> this checks public movie ratings and community averages through the <a href="https://cors.dev/" target="_blank" rel="noopener">cors.dev</a> public-page relay. the relay receives the username and the public urls being requested, not your password or cookies. larger accounts require more requests; pages blocked by letterboxd cannot be verified.</div>
+<footer>unofficial checker · one current rating per film · community averages are letterboxd's weighted averages.</footer>
+</section>
+<section id="app" class="hidden">
+<header class="head-row"><div><div class="eyebrow">letterboxd / public ratings</div><h1 id="heading">rating disagreement checker</h1></div><div class="top-actions"><button id="new" class="quiet">new username</button><button id="stop">stop scan</button></div></header>
+<section class="panel"><div class="status-row"><span class="status-label" id="stage" aria-live="polite">starting scan…</span><span id="scanned" class="meta">—</span></div><div class="progress"><div id="progress-fill"></div></div><p id="detail" class="small muted">loading your public film ratings…</p></section>
+<section class="stats"><div class="stat"><b id="rated-count">0</b><span>your rated movies</span></div><div class="stat"><b id="compared-count">0</b><span>compared with crowd</span></div><div class="stat"><b id="average-gap">—</b><span>average disagreement · stars</span></div><div class="stat"><b id="contrarian-score">—</b><span>contrarian rating score / 100</span></div></section>
+<section class="panel"><div class="score-details"><div><h2>your contrarian rating score</h2><p class="small muted">how often your rating differs <b>strongly</b> from the letterboxd community, whether you rated the movie higher or lower.</p></div><div class="pill" id="score-count">0 / 0 films</div></div><div class="score-breakdown"><span class="pill" id="highlow">0 high-on-low</span><span class="pill" id="lowhigh">0 low-on-high</span><span class="pill" id="largegap">0 other large gaps</span><span class="pill" id="coverage">0% compared</span></div><p class="formula"><b>contrarian = a rating gap of at least 1.5★.</b> classic high-on-low and low-on-high picks are labeled separately. score = percentage of compared films that are contrarian.</p></section>
+<div class="note warning hidden" id="warning" role="status"></div>
+<section class="panel"><nav class="tabs" id="tabs" aria-label="rating result tabs"></nav><div class="filterbar"><div class="flex"><label for="movie-search">search movies</label><input id="movie-search" type="search" placeholder="search movie titles…"></div><div><label for="sort">sort movies</label><select id="sort" class="sort"><option value="tab">tab default</option><option value="absolute">biggest difference</option><option value="reverse">smallest difference</option><option value="higher">you rated higher</option><option value="lower">you rated lower</option><option value="user-high">your rating (high to low)</option><option value="user-low">your rating (low to high)</option><option value="crowd-high">community rating (high to low)</option><option value="crowd-low">community rating (low to high)</option><option value="az">movie a–z</option><option value="za">movie z–a</option></select></div><div class="top-actions"><button id="csv" disabled>export csv</button><button id="html" disabled>export html</button></div></div><p id="match-text" class="counts">0 movies shown</p>
+<div class="scroll"><table><colgroup><col class="index"><col class="movie"><col class="yours"><col class="crowd"><col class="gap"><col class="votes"><col class="result"></colgroup><thead><tr><th class="center">#</th><th>movie</th><th class="center">your rating</th><th class="center">community</th><th class="center">difference</th><th class="center">community ratings</th><th>take</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="muted">reading movie ratings…</td></tr></tbody></table></div>
+<p class="count-foot">difference = your rating − the letterboxd weighted average · a positive result means you liked the movie more than the crowd.</p></section>
+<footer>public ratings only · partial or blocked requests are reported, not silently treated as zero · no login or import required.</footer>
+</section>
+</main>
+<script>
+'use strict';
+const LB='https://letterboxd.com';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'—':Number(n).toLocaleString();
+function normalizeUser(s){s=clean(s);if(/^https?:\/\//i.test(s)){try{const u=new URL(s);if(!['letterboxd.com','www.letterboxd.com'].includes(u.hostname.toLowerCase()))return '';s=u.pathname.split('/').filter(Boolean)[0]||''}catch{return ''}}else if(s.startsWith('@'))s=s.slice(1);return /^[a-z0-9_]{1,35}$/i.test(s)?s.toLowerCase():''}
+function lbUrl(raw){try{const u=new URL(raw,LB);return u.hostname.replace(/^www\./,'')==='letterboxd.com'?u:null}catch{return null}}
+function ratingFromText(s){s=String(s||'');const stars=(s.match(/★/g)||[]).length;return stars?Math.min(5,stars+(s.includes('½')?.5:0)):null}
+function validRating(x){const n=Number(x);return Number.isFinite(n)&&n>=.5&&n<=5?n:null}
+function memberRating(item){
+  const scopes=[...item.querySelectorAll('.poster-viewingdata .rating, .rating[class*="rated-"], [class*="rated-"]')];
+  for(const n of scopes){for(const c of n.classList){const m=c.match(/^rated-(10|[1-9])$/);if(m)return Number(m[1])/2;}}
+  for(const n of item.querySelectorAll('.poster-viewingdata [aria-label],.poster-viewingdata .rating,[aria-label*="★"]')){const star=ratingFromText(n.getAttribute('aria-label')||n.textContent);if(star)return star;}
+  const meta=item.querySelector('meta[itemprop="ratingValue"],meta[itemprop="rating"]');if(meta){const r=validRating(meta.getAttribute('content'));if(r)return r;}
+  const own=item.querySelector('.poster-viewingdata');const star=ratingFromText(own?.textContent||item.textContent);return star||null;
+}
+function movieCards(doc){
+  const nodes=[...doc.querySelectorAll('li.griditem,li.poster-container')];
+  let found=[];
+  for(const item of nodes){
+    const n=item.querySelector('[data-item-slug],[data-film-slug],[data-item-name],[data-film-name],.film-poster')||item;
+    const fields=[n,item];let slug='';
+    for(const f of fields){slug=f.getAttribute('data-item-slug')||f.getAttribute('data-film-slug')||'';if(slug)break;}
+    const anchor=item.querySelector('a[href^="/film/"],a[href*="letterboxd.com/film/"]');
+    if(!slug&&anchor){const u=lbUrl(anchor.getAttribute('href'));slug=u?.pathname.match(/^\/film\/([a-z0-9-]+)\/?$/i)?.[1]||'';}
+    if(!slug)continue;slug=slug.toLowerCase();
+    let name=n.getAttribute('data-item-name')||n.getAttribute('data-film-name')||item.getAttribute('data-item-name')||item.getAttribute('data-film-name')||'';
+    if(!name)name=anchor?.getAttribute('title')||item.querySelector('img[alt]')?.getAttribute('alt')||'';
+    name=clean(name.replace(/\s*\(\d{4}\)\s*$/,''))||slug.replace(/-/g,' ');
+    const rating=memberRating(item);
+    let link=n.getAttribute('data-item-link')||n.getAttribute('data-film-link')||'/film/'+slug+'/';
+    if(!lbUrl(link))link='/film/'+slug+'/';
+    found.push({slug,title:name,url:new URL(link,LB).href,rating,average:null,votes:null,status:'waiting'});
+  }
+  // Do not invent movie rows if Letterboxd changed its grid layout.
+  return [...new Map(found.map(x=>[x.slug,x])).values()];
+}
+function nextFilmsPage(doc,url,username){
+  const current=new URL(url),page=Number(current.pathname.match(/\/page\/(\d+)\/?$/)?.[1]||1);
+  const root='/'+username+'/films/';const as=[...doc.querySelectorAll('a[href]')];
+  const allow=a=>{const u=lbUrl(a.getAttribute('href'));return u&&u.pathname.startsWith(root)&&u.href!==url?u:null};
+  for(const a of as){if(a.matches('a.paginate-next,a.next,a[rel="next"],.pagination .next')||/^next\b/i.test(clean(a.textContent))){const u=allow(a);if(u)return u.href;}}
+  for(const a of as){const u=allow(a);if(!u)continue;const p=Number(u.pathname.match(/\/page\/(\d+)\/?$/)?.[1]||0);if(p===page+1)return u.href;}
+  return null;
+}
+function communityHistogram(html){
+  const m=html.match(/weighted\s+average\s+of\s+([0-5](?:\.\d+)?)/i);
+  const n=html.match(/based\s+on\s+([\d,]+)\s+ratings?/i);
+  const a=m?validRating(m[1]):null;
+  const votes=n?Number(n[1].replace(/,/g,'')):null;
+  return {average:a,votes:Number.isFinite(votes)?votes:null};
+}
+function structuredCommunity(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  for(const tag of doc.querySelectorAll('script[type="application/ld+json"]')){
+    const source=tag.textContent||'';
+    let object;try{object=JSON.parse(source.replace(/\/\*\s*<!\[CDATA\[\s*\*\//g,'').replace(/\/\*\s*\]\]>\s*\*\//g,'').trim());}catch{continue;}
+    const queue=[object];let passes=0;
+    while(queue.length&&passes++<60){const x=queue.shift();if(!x||typeof x!=='object')continue;if(Array.isArray(x)){queue.push(...x);continue;}
+      if(x.aggregateRating){const ar=x.aggregateRating;const av=validRating(ar.ratingValue);const votes=Number(String(ar.ratingCount||'').replace(/,/g,''));if(av)return{average:av,votes:Number.isFinite(votes)&&votes>0?votes:null};}
+      if(x['@graph'])queue.push(x['@graph']);
+    }
+  }
+  const v=doc.querySelector('meta[itemprop="ratingValue"]')?.getAttribute('content');
+  const c=doc.querySelector('meta[itemprop="ratingCount"]')?.getAttribute('content');
+  if(validRating(v))return{average:validRating(v),votes:c?Number(String(c).replace(/,/g,'')):null};
+  return {average:null,votes:null};
+}
+const state={user:'',movies:new Map(),rated:[],active:'biggest',query:'',sort:'tab',scanning:false,stopped:false,finished:false,partial:false,errors:[],filmsRead:0,pagesRead:0,requestCount:0,done:0,controller:null,lastRequest:0,lastDraw:0};
+const tabDefs=[['biggest','1 · biggest disagreements'],['higher','2 · rated higher'],['lower','3 · rated lower'],['contrarian','4 · contrarian picks'],['high-on-low','5 · high-on-low'],['low-on-high','6 · low-on-high'],['all','7 · all rated']];
+function compared(){return state.rated.filter(x=>x.average!=null&&x.rating!=null)}
+function gap(x){return x.average==null?null:Math.round((x.rating-x.average)*100)/100}
+// All disagreements of at least 1.5 stars count. The two classic extremes
+// keep their own labels; the remaining large gaps are additional picks.
+const CONTRARIAN_GAP=1.5;
+function kind(x){const d=gap(x);if(d===null||Math.abs(d)<CONTRARIAN_GAP)return null;if(x.rating>=4&&x.average<=2.5)return 'high-on-low';if(x.rating<=2&&x.average>=3.5)return 'low-on-high';return d>0?'large-gap-higher':'large-gap-lower'}
+function kindLabel(k){return ({'high-on-low':'high-on-low','low-on-high':'low-on-high','large-gap-higher':'large gap · rated higher','large-gap-lower':'large gap · rated lower'})[k]||''}
+function stats(){const a=compared();const contra=a.filter(x=>kind(x));const high=contra.filter(x=>kind(x)==='high-on-low').length;const low=contra.filter(x=>kind(x)==='low-on-high').length;const other=contra.length-high-low;
+  $('rated-count').textContent=fmt(state.rated.length);$('compared-count').textContent=fmt(a.length);
+  $('average-gap').textContent=a.length?(a.reduce((sum,x)=>sum+Math.abs(gap(x)),0)/a.length).toFixed(2):'—';
+  $('contrarian-score').textContent=a.length?(100*contra.length/a.length).toFixed(1):'—';
+  $('score-count').textContent=fmt(contra.length)+' / '+fmt(a.length)+' films';
+  $('highlow').textContent=fmt(high)+' high-on-low';$('lowhigh').textContent=fmt(low)+' low-on-high';$('largegap').textContent=fmt(other)+' other large gaps';
+  $('coverage').textContent=state.rated.length?(100*a.length/state.rated.length).toFixed(1)+'% compared':'0% compared';
+}
+function listFor(tab,sort=state.sort,query=state.query){let result=state.rated.filter(x=>{
+  if(tab==='higher')return gap(x)>0;
+  if(tab==='lower')return gap(x)<0;
+  if(tab==='contrarian')return !!kind(x);
+  if(tab==='high-on-low')return x.average!=null&&x.rating>=4.0&&x.average<=2.5;
+  if(tab==='low-on-high')return x.average!=null&&x.rating<=2.0&&x.average>=3.5;
+  if(tab==='biggest')return gap(x)!==null;
+  return true;
+});
+  if(query)result=result.filter(x=>x.title.toLowerCase().includes(query)||x.slug.includes(query));
+  const name=(a,b)=>a.title.localeCompare(b.title);
+  const nullLast=(a,b,mul=1)=>a==null?b==null?0:1:b==null?-1:(a-b)*mul;
+  const sorter=sort==='tab'?(tab==='higher'?'higher':tab==='lower'?'lower':'absolute'):sort;
+  result.sort((a,b)=>{
+    let c=0;
+    if(sorter==='absolute')c=nullLast(gap(a)==null?null:Math.abs(gap(a)),gap(b)==null?null:Math.abs(gap(b)),-1);
+    else if(sorter==='reverse')c=nullLast(gap(a)==null?null:Math.abs(gap(a)),gap(b)==null?null:Math.abs(gap(b)),1);
+    else if(sorter==='higher')c=nullLast(gap(a),gap(b),-1);
+    else if(sorter==='lower')c=nullLast(gap(a),gap(b),1);
+    else if(sorter==='user-high')c=b.rating-a.rating;
+    else if(sorter==='user-low')c=a.rating-b.rating;
+    else if(sorter==='crowd-high')c=nullLast(a.average,b.average,-1);
+    else if(sorter==='crowd-low')c=nullLast(a.average,b.average,1);
+    else if(sorter==='za')c=-name(a,b);
+    else c=name(a,b);
+    return c||name(a,b);
+  });return result;
+}
+function show(){const now=Date.now();stats();const container=$('tabs');container.innerHTML='';for(const [key,label] of tabDefs){const btn=document.createElement('button');btn.type='button';btn.textContent=label+' ('+listFor(key,'tab','').length+')';btn.className=state.active===key?'active':'';btn.setAttribute('aria-selected',String(state.active===key));btn.onclick=()=>{state.active=key;state.sort='tab';$('sort').value='tab';show()};container.appendChild(btn)}
+  const rows=listFor(state.active);$('match-text').textContent=fmt(rows.length)+' movies shown · '+fmt(state.rated.length)+' rated movies found'+(!state.finished?' · scan in progress':'');
+  $('rows').innerHTML=rows.length?rows.map((x,i)=>{const g=gap(x);let take='',cls='';if(g===null){take=x.status==='waiting'?'checking…':x.status||'average unavailable';cls='no-data';}else if(kind(x)){take=kindLabel(kind(x));cls=g>0?'positive':'negative';}else if(g>0){take='rated higher';cls='positive';}else if(g<0){take='rated lower';cls='negative';}else{take='same rating';cls='neutral';}
+    const ownerLink=LB+'/'+state.user+'/film/'+x.slug+'/';
+    const signed=g===null?'—':(g>0?'+':'')+g.toFixed(2);
+    return `<tr><td class="center index">${i+1}</td><td><a class="movie-name" href="${esc(ownerLink)}" target="_blank" rel="noopener">${esc(x.title)}</a><div class="sub"><a href="${esc(LB+'/film/'+x.slug+'/')}" target="_blank" rel="noopener">movie page</a></div></td><td class="center">${x.rating.toFixed(1)} ★</td><td class="center">${x.average==null?'—':x.average.toFixed(2)+' ★'}</td><td class="center ${g===null?'no-data':g>0?'positive':g<0?'negative':'neutral'}">${signed}</td><td class="center">${fmt(x.votes)}</td><td class="${cls}">${esc(take)}</td></tr>`;
+  }).join(''):'<tr><td colspan="7" class="muted">no matching movies yet</td></tr>';
+  $('csv').disabled=state.rated.length===0;$('html').disabled=state.rated.length===0;
+  const warnings=[];if(state.errors.length)warnings.push(state.errors.slice(-4).join(' · '));
+  if(state.finished&&(state.partial||compared().length<state.rated.length))warnings.push('some records could not be verified. the contrarian score only uses '+compared().length+' films with both ratings.');
+  $('warning').classList.toggle('hidden',!warnings.length);$('warning').textContent=warnings.join(' · ');
+}
+function progress(stage,detail,pct){$('stage').textContent=stage;$('detail').textContent=detail;$('progress-fill').style.width=Math.max(0,Math.min(100,pct||0))+'%';$('scanned').textContent=state.requestCount+' public requests'}
+function reset(username){if(state.controller)state.controller.abort();Object.assign(state,{user:username,movies:new Map(),rated:[],active:'biggest',query:'',sort:'tab',scanning:false,stopped:false,finished:false,partial:false,errors:[],filmsRead:0,pagesRead:0,requestCount:0,done:0,controller:new AbortController(),lastRequest:0,lastDraw:0});$('movie-search').value='';$('sort').value='tab';$('warning').classList.add('hidden');}
+async function requestPage(url,attempts=3){const dest=lbUrl(url);if(!dest)throw Error('not a letterboxd page');let lastError;
+  for(let attempt=0;attempt<attempts;attempt++){
+    if(state.stopped)throw Error('stopped');
+    const since=Date.now()-state.lastRequest;const delay=260-since;if(delay>0)await sleep(delay);
+    if(state.stopped)throw Error('stopped');state.lastRequest=Date.now();state.requestCount++;
+    try{
+      const response=await fetch('https://proxy.cors.dev/'+dest.href,{credentials:'omit',redirect:'follow',signal:state.controller.signal});
+      if(!response.ok)throw Error('http '+response.status+' for '+dest.pathname);
+      const body=await response.text();if(!body||/cf-challenge|cf-turnstile|challenge-platform|just a moment|verify you are human|attention required.*cloudflare/i.test(body.slice(0,5000)))throw Error('letterboxd access challenge');
+      return body;
+    }catch(e){if(state.stopped||e.name==='AbortError')throw Error('stopped');lastError=e;if(attempt+1<attempts)await sleep(600*Math.pow(2,attempt));}
+  }throw lastError||Error('request failed');
+}
+async function filmAverage(x){
+  let histError=null;
+  try{const html=await requestPage(LB+'/csi/film/'+x.slug+'/rating-histogram/');const info=communityHistogram(html);if(info.average!==null)return info;}
+  catch(e){if(state.stopped)throw e;histError=e.message;}
+  try{const html=await requestPage(LB+'/film/'+x.slug+'/');const info=structuredCommunity(html);if(info.average!==null)return info;return {average:null,votes:null,reason:'community average not published'};}
+  catch(e){if(state.stopped)throw e;return {average:null,votes:null,reason:'average unavailable'+(histError?' (page blocked)':'')};}
+}
+async function collectMovies(){const base=LB+'/'+state.user+'/films/by/rating/';let next=base;const seenPages=new Set();let page=0;
+  while(next&&!state.stopped){if(page>750){state.partial=true;state.errors.push('maximum film pages reached');break}if(seenPages.has(next)){state.partial=true;state.errors.push('film pagination repeated');break}seenPages.add(next);page++;
+    progress('finding your rated movies…','reading film grid · page '+page,Math.min(18,page));
+    let html;try{html=await requestPage(next)}catch(e){if(state.stopped)break;state.partial=true;state.errors.push('film grid page '+page+': '+e.message);break}
+    const doc=new DOMParser().parseFromString(html,'text/html');const found=movieCards(doc);if(!found.length){state.partial=true;state.errors.push('no film tiles could be parsed on page '+page);break}
+    let newCount=0;for(const film of found){if(state.movies.has(film.slug))continue;state.movies.set(film.slug,film);newCount++}
+    if(!newCount){state.partial=true;state.errors.push('film page '+page+' repeated the previous movies');break}
+    state.filmsRead=state.movies.size;state.pagesRead=page;
+    state.rated=[...state.movies.values()].filter(f=>f.rating!==null);
+    show();next=nextFilmsPage(doc,next,state.user);
+  }
+  return state.rated;
+}
+async function collectAverages(rated){const total=rated.length;if(!total)return;
+  let index=0,done=0;const workers=Math.min(3,total);
+  async function worker(){while(!state.stopped){const idx=index++;if(idx>=total)break;const film=rated[idx];try{const info=await filmAverage(film);film.average=info.average;film.votes=info.votes;film.status=info.reason||'compared';if(film.average===null)state.partial=true;}
+    catch(e){if(state.stopped)break;film.status='average unavailable';state.partial=true;}
+    done++;state.done=done;
+    progress('comparing with letterboxd…',fmt(done)+' / '+fmt(total)+' rated movies · '+film.title,18+82*done/total);
+    if(done===total||done-state.lastDraw>=Math.max(1,Math.floor(total/60))||Date.now()-state.lastDraw>1200){state.lastDraw=Date.now();show();}
+  }}
+  await Promise.all(Array.from({length:workers},worker));
+}
+async function scan(username){reset(username);document.body.classList.add('results');$('welcome').classList.add('hidden');$('app').classList.remove('hidden');$('heading').textContent='@'+username+' / rating disagreement checker';$('stop').disabled=false;state.scanning=true;show();
+  try{const rated=await collectMovies();if(!state.stopped&&rated.length){progress('checking community averages…',fmt(rated.length)+' rated films · checking each film',18);await collectAverages(rated)}else if(!rated.length&&!state.stopped){state.errors.push('no public rated movies could be read; check the username or letterboxd accessibility');state.partial=true}
+  }catch(e){if(!state.stopped){state.errors.push(e.message);state.partial=true}}
+  finally{state.finished=true;state.scanning=false;$('stop').disabled=true;
+    if(state.stopped)progress('scan stopped','partial results are available · '+fmt(compared().length)+' comparisons completed',100);
+    else progress('scan finished',fmt(compared().length)+' of '+fmt(state.rated.length)+' rated movies compared'+(state.partial?' · some information unavailable':''),100);
+    show();
+  }
+}
+$('setup').addEventListener('submit',e=>{e.preventDefault();const u=normalizeUser($('username').value);if(!u){$('setup-hint').textContent='please enter a valid letterboxd username or profile link';return}scan(u)});
+$('stop').onclick=()=>{state.stopped=true;state.controller?.abort();$('stop').disabled=true};
+$('new').onclick=()=>{state.stopped=true;state.controller?.abort();document.body.classList.remove('results');$('app').classList.add('hidden');$('welcome').classList.remove('hidden');$('setup-hint').textContent='see which movies you rated furthest above or below the letterboxd community, and how often your ratings go against popular opinion.'};
+$('movie-search').addEventListener('input',e=>{state.query=e.target.value.toLowerCase().trim();show()});
+$('sort').addEventListener('change',e=>{state.sort=e.target.value;show()});
+function csvCell(x){return '"'+String(x??'').replace(/"/g,'""')+'"'}
+function save(contents,file,type){const blob=new Blob([contents],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+$('csv').onclick=()=>{const data=listFor(state.active),headers=['movie','film_url','your_rating','community_average','difference_yours_minus_community','absolute_difference','community_rating_count','contrarian_type','result'];const rows=[headers,...data.map(x=>[x.title,LB+'/film/'+x.slug+'/',x.rating,x.average??'',gap(x)??'',gap(x)===null?'':Math.abs(gap(x)),x.votes??'',kindLabel(kind(x)),x.status])];save('\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'letterboxd_'+state.user+'_'+state.active+'_rating_disagreement.csv','text/csv;charset=utf-8')};
+$('html').onclick=()=>{const a=compared(),c=a.filter(x=>kind(x));const reportCSS=`@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap');*{box-sizing:border-box}body{margin:0;background:#fff0f5;color:#584652;text-transform:lowercase;font:13px/1.6 'Archivo',sans-serif}main{max-width:1080px;margin:auto;padding:30px 20px}h1,h2{font-family:'Elsie',serif;font-weight:400;color:#76556a}h1{font-size:43px}h2{font-size:24px;margin-top:32px}table{width:100%;border-collapse:collapse;background:#fffafd}th,td{padding:10px;border-bottom:1px solid #ebd6e0;text-align:left}th{background:#f7e9f0}a{color:#895a78}.fine{color:#8d7784;font-size:12px}.num{text-align:center;font-variant-numeric:tabular-nums}`;
+  const sections=tabDefs.map(([key,title])=>{const items=listFor(key,'tab','');const rows=items.map(x=>{const g=gap(x);return `<tr><td><a href="${esc(LB+'/film/'+x.slug+'/')}">${esc(x.title)}</a></td><td class="num">${x.rating.toFixed(1)}</td><td class="num">${x.average==null?'—':x.average.toFixed(2)}</td><td class="num">${g==null?'—':(g>0?'+':'')+g.toFixed(2)}</td><td class="num">${fmt(x.votes)}</td><td>${esc(kindLabel(kind(x))||x.status)}</td></tr>`}).join('');return `<section><h2>${esc(title)} (${items.length})</h2><table><thead><tr><th>movie</th><th>your rating</th><th>community</th><th>difference</th><th>community ratings</th><th>take / result</th></tr></thead><tbody>${rows||'<tr><td colspan="6">no matches</td></tr>'}</tbody></table></section>`}).join('');
+  const report=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${esc(state.user)} / rating disagreement</title><style>${reportCSS}</style></head><body><main><h1>@${esc(state.user)} / rating disagreement</h1><p class="fine">${fmt(state.rated.length)} rated movies · ${fmt(a.length)} comparisons · contrarian score: ${a.length?(100*c.length/a.length).toFixed(1):'—'}/100 · ${state.partial?'partial scan':'scan completed'}</p><p class="fine">a film is contrarian when |your rating − community average| ≥ 1.5 stars. classic high-on-low and low-on-high cases are labeled separately; other large gaps also count. each compared film counts once · one current rating per film</p>${sections}</main></body></html>`;
+  save(report,'letterboxd_'+state.user+'_rating_disagreement_report.html','text/html;charset=utf-8');
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>letterboxd review stats</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=Elsie:wght@400;900&amp;display=swap" rel="stylesheet"><style>
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}body{margin:0;background:var(--pink);color:var(--ink);font:14px/1.65 'Archivo',sans-serif; text-transform:lowercase;-webkit-font-smoothing:antialiased}
+main{max-width:850px;margin:0 auto;padding:clamp(28px,6vw,56px) 18px 70px}
+h1,h2{font-family:'Elsie',serif;font-weight:400;color:#76556a}
+h1{font-size:clamp(42px,7vw,70px);line-height:1.1;letter-spacing:-1px;margin:14px 0 14px}h2{font-size:25px;margin:0 0 14px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#986f85}
+p{margin:8px 0 15px;color:#776171}.sub{font-size:12px;color:var(--muted);line-height:1.55}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:23px 25px;margin:17px 0;box-shadow:0 2px 8px #6c385008}
+.row{display:flex;align-items:end;gap:13px;flex-wrap:wrap}.field{flex:1;min-width:min(100%,220px)}
+label{display:block;margin:8px 0 7px;font-size:12px;font-weight:650;color:#795c6d}
+input,select{font:inherit;font-family:'Archivo',sans-serif;text-transform:lowercase;background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:11px 13px;max-width:100%;min-height:43px}
+input[type=text]{width:100%}input[type=number]{width:113px}select{width:100%}
+input:focus,select:focus{outline:2px solid #e6bccf;outline-offset:1px}
+.button{font:600 13px/1.3 'Archivo',sans-serif;color:#594355;background:#e8c5d6;border:1px solid #d9adc2;border-radius:7px;min-height:43px;padding:12px 19px;cursor:pointer}
+.button:hover{background:#e2b8cd}.features{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 23px}.features span{font-size:12px;color:#735a68;border:1px solid #ebd4df;border-radius:999px;padding:5px 10px;background:#fff8fb}
+.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}
+.note{background:#f5eefa;border-left:3px solid #c9b5dc;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:18px 0;font-size:12px;color:#766281}
+.note a{color:#8a5b79}
+.status{font-size:12px;color:#94677f;min-height:20px;margin:10px 0 0}
+footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}a{color:#895a78}
+@media(max-width:570px){.panel{padding:18px 16px}.field{flex-basis:100%}.button{width:100%}input[type=number]{width:100%}}
+</style></head><body><main><div class="eyebrow">letterboxd</div><h1>review stats</h1><div class="features"><span>review date</span><span>watched date</span><span>most likes</span></div><section class="panel"><h2>username</h2><form id="f" class="row"><div class="field"><label for="username">letterboxd username</label><input required id="username" type="text" autocomplete="off" spellcheck="false" placeholder="username"></div><div><label for="limit">max reviews</label><input id="limit" type="number" min="1" max="10000" value="100"></div><button class="button" type="submit">check reviews</button></form><div id="hint" class="status" role="status"></div></section><div class="note"><strong>public-page relay.</strong> uses <a href="https://cors.dev/" target="_blank" rel="noopener">cors.dev</a> to request letterboxd pages (including the username). no password or cookies are shared. letterboxd may block requests.</div><footer>public accounts · no login · unofficial checker</footer></main><script>async function letterboxdReviewScan(username, requestedLimit) {
+  'use strict';
+  const BASE = 'https://letterboxd.com';
+  const USER = String(username || '').trim().toLowerCase();
+  const LIMIT = Number(requestedLimit) > 0 ? Math.min(10000, Number(requestedLimit)) : 10000;
+  if (!/^[a-z0-9_]{1,35}$/.test(USER)) { alert('Enter a valid Letterboxd username in the setup file.'); return; }
+  // Standalone page: requests public Letterboxd URLs through the disclosed relay.
+  if (window.__lbxReviewStatsStop) window.__lbxReviewStatsStop();
+  let stopped = false, running = true, lastRequest = 0;
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const escape = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const number = x => { const s = String(x == null ? '' : x).trim().replace(/,/g,''); const n = Number(s); return /^\d+$/.test(s) && Number.isSafeInteger(n) ? n : null; };
+  const compactNum = x => {const m=String(x||'').trim().replace(/,/g,'').match(/^(\d+(?:\.\d+)?)\s*([kKmM]?)$/);return m?Math.round(Number(m[1])*({k:1000,m:1000000}[m[2].toLowerCase()]||1)):null;};
+  const reviewPattern = new RegExp('^/' + USER.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/film/[^/?#]+/(?:\\d+/)?$', 'i');
+  const toPath = href => {try{let u=new URL(href,BASE);return u.origin===BASE?u.pathname:null;}catch{return null;}};
+  const docFrom = s => new DOMParser().parseFromString(s, 'text/html');
+  const pretty = n => Number.isFinite(n)?n.toLocaleString('en-US'):'—';
+  const id = 'lbx-review-stats-'+Math.random().toString(36).slice(2,8);
+  const host = document.createElement('div'); host.id=id;host.style.cssText='position:fixed;inset:0;z-index:2147483647;';
+  document.documentElement.appendChild(host);
+  const root = host.attachShadow({mode:'open'});
+  root.innerHTML = `<style>
+  @import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");
+
+  :host{all:initial;color-scheme:light;--blush:#fff0f5;--paper:#fffafc;--border:#ead4df;--muted:#8a7480;--text:#57424f;--plum:#725165;--sage:#e7f0e9;--lilac:#eee7f8;--peach:#f8e8df;font:14px/1.55 'Archivo',sans-serif;text-transform:lowercase}
+  *{box-sizing:border-box}
+  .page{position:absolute;inset:0;overflow:auto;background:var(--blush);color:var(--text);font:14px/1.55 'Archivo',sans-serif;text-transform:lowercase;padding:34px 22px 64px;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font:400 clamp(35px,4.5vw,58px)/1.25 'Elsie',serif;letter-spacing:-.4px;margin:4px 0 12px;color:#77536b}
+  h2{font:400 26px/1.25 'Elsie',serif;margin:0 0 10px}
+  p{margin:8px 0;color:var(--muted)}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .muted{color:var(--muted)}.small{font-size:12px}
+  .top .small{letter-spacing:.16em;font-size:10px;color:#9c7287}
+  button,input{font:inherit;font-family:'Archivo',sans-serif;text-transform:lowercase}
+  .actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:15px 0}
+  button{color:#624757;background:#f1dfe9;border:1px solid #dfbece;border-radius:7px;padding:9px 13px;cursor:pointer;font-weight:600;transition:background .16s}
+  button:hover{background:#ead0de}button:disabled{opacity:.46;cursor:not-allowed}
+  .close{font-size:13px;white-space:nowrap;background:#fffafd;border-color:var(--border)}
+  .danger{background:#f7e4df;border-color:#edc5c0;color:#996e65}
+  .panel{background:var(--paper);border:1px solid var(--border);border-radius:11px;padding:20px 22px;margin:15px 0;box-shadow:0 2px 8px #6c385007}
+  .progress{height:5px;background:#f1dee8;border-radius:20px;overflow:hidden;margin:15px 0 8px}
+  .fill{height:100%;width:0;background:#c5a7d7;transition:width .16s}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+  .stat{border:1px solid #e8d5df;border-radius:9px;padding:14px 16px;background:#fffafd}
+  .stat:nth-child(1){background:#f5e8ee}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}
+  .stat b{display:block;font:600 28px/1.3 'Archivo',sans-serif;color:#604858;margin-bottom:4px}
+  .stat span{font-size:11px;color:#806977}
+  .tabs{display:flex;gap:3px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--border)}
+  .tabs button{background:transparent;border:0;border-radius:0;padding:10px 15px 12px;font:400 13px/1.4 'Archivo',sans-serif;color:#957989;font-weight:400;position:relative}
+  .tabs button.active{background:transparent;color:#66465c}
+  .tabs button.active::after{content:'';height:2px;position:absolute;bottom:-1px;left:12px;right:12px;background:#be8ea9}
+  .search{width:min(380px,100%);padding:10px 12px;border-radius:7px;background:white;border:1px solid #ddc9d5;color:var(--text);outline:none}
+  .search:focus{border-color:#b98da6;box-shadow:0 0 0 3px #f0d9e5}
+  .note{border-left:3px solid #d5b4cc;background:#f6ebf2;color:#825e75;border-radius:3px 8px 8px 3px;padding:12px 15px;margin:10px 0;font-size:12px}
+  .note.error{border-color:#d2a39c;background:#f9e7e3;color:#865b56}.hidden{display:none!important}
+  .scroll{overflow-x:auto;max-height:64vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+  table{width:100%;min-width:515px;border-collapse:collapse;table-layout:fixed;font-size:13px}
+  col.rankcol{width:40px}col.datecol{width:145px}col.likescol{width:64px}
+  th{position:sticky;top:0;background:#f7e9f0;color:#7e6172;padding:12px 13px;text-align:left;white-space:nowrap;z-index:1;font-size:11px;letter-spacing:.035em;font-weight:600}
+  td{padding:12px 13px;border-top:1px solid #f1e4eb;vertical-align:middle;color:#5e4c58;overflow-wrap:anywhere}
+  tbody tr:nth-child(even){background:#fffafd}tbody tr:hover{background:#fcf1f6}
+  td.rank,th.rank{text-align:center;width:40px;min-width:40px;max-width:40px;padding-left:2px;padding-right:2px;color:#9c8292;font-variant-numeric:tabular-nums}
+  td.watched,th.watched{white-space:nowrap;font-variant-numeric:tabular-nums;color:#886f7e}
+  td.num,th.num{font-variant-numeric:tabular-nums;text-align:right;padding-right:18px}
+  th.num{text-align:right}td.movie{font-weight:500}
+  a{color:#8b5475;text-decoration:none;text-underline-offset:3px}a:hover{text-decoration:underline;color:#67435b}
+  .missing{color:#b78a9f}.ok{color:#789b80}.badge{font-size:10px;padding:2px 5px;border:1px solid #e6bacf;border-radius:4px;margin-left:6px;font-weight:500}
+  @media(max-width:700px){.summary{grid-template-columns:repeat(2,1fr)}.page{padding:20px 11px 48px}.panel{padding:15px 12px}.stat{padding:13px}.scroll{max-height:65vh}td,th{padding:10px 8px}col.rankcol{width:38px}col.datecol{width:130px}col.likescol{width:56px}td.rank,th.rank{width:38px;min-width:38px;max-width:38px}td.num,th.num{padding-right:10px}}
+  </style>
+  <div class="page"><div class="wrap"><div class="top"><div><div class="small muted">letterboxd</div><h1>@${escape(USER)} / reviews</h1></div><button id="close" class="close">✕ close</button></div>
+  <div class="panel"><b id="stage">starting scan…</b><p id="detail" class="small">reading public reviews…</p><div class="progress"><div class="fill" id="fill"></div></div><div class="actions"><button id="stop" class="danger">stop scan</button><span id="counter" class="small muted"></span></div></div>
+  <div class="summary"><div class="stat"><b id="n-reviews">0</b><span>reviews</span></div><div class="stat"><b id="n-done">0</b><span>checked</span></div><div class="stat"><b id="n-likes">—</b><span>likes</span></div><div class="stat"><b id="n-watched">—</b><span>watched dates</span></div></div>
+  <div id="warning" class="note hidden"></div>
+  <div class="panel"><div class="tabs" id="tabs"></div><div class="actions"><input class="search" id="search" type="search" placeholder="search movies…"><button id="downloadcsv" disabled>export csv</button><button id="downloadall" disabled>export html</button></div><p class="small muted" id="statusnote">— means unavailable</p><div class="scroll"><table><colgroup><col class="rankcol"><col><col class="datecol"><col class="likescol"></colgroup><thead><tr><th class="rank">#</th><th>movie</th><th class="watched">watched date</th><th class="num">likes</th></tr></thead><tbody id="table"><tr><td colspan="4">reading public reviews…</td></tr></tbody></table></div></div>
+  <p class="small">likes ties use review activity order when available. — means missing data.</p></div></div>`;
+  const $ = x=>root.getElementById(x);
+  let activeTab='date', search='', networkComplete=true, popularityComplete=true, failures=0;
+  const reviews=new Map(), order=[];let popularity=new Map();
+  function shutdown(){stopped=true;running=false;host.remove();if(window.__lbxReviewStatsStop===shutdown)delete window.__lbxReviewStatsStop;}
+  window.__lbxReviewStatsStop=shutdown;
+  $('close').onclick=shutdown;$('stop').onclick=()=>{stopped=true;$('stage').textContent='stopped — partial results available';$('detail').textContent='results can be downloaded, but may be incomplete.';$('stop').disabled=true;show();};
+  function progress(stage,detail,percent){$('stage').textContent=stage;$('detail').textContent=detail||'';if(percent!=null)$('fill').style.width= Math.max(0,Math.min(100,percent))+'%';}
+  function checkStop(){if(stopped)throw new Error('Scan stopped by user');}
+  async function getHTML(url){
+    checkStop(); const elapsed=Date.now()-lastRequest;
+    if(elapsed<390) await sleep(390-elapsed);
+    checkStop(); lastRequest=Date.now();
+    const target=new URL(url,BASE);
+    if(target.origin!==BASE)throw new Error('Only public Letterboxd URLs may be requested.');
+    let response;
+    try{response=await fetch('https://proxy.cors.dev/'+target.href,{credentials:'omit'});}
+    catch(e){throw new Error('Could not reach the public-data relay (network/CORS error).');}
+    if(!response.ok)throw new Error('Public relay HTTP '+response.status+' for '+target.pathname+'.');
+    const html=await response.text();
+    if(!html||/cf-challenge|cf-turnstile|challenge-platform|just a moment|verify you are human/i.test(html.slice(0,3500)))
+      throw new Error('Letterboxd blocked this request. No access restrictions were bypassed.');
+    return docFrom(html);
+  }
+  function reviewLink(a){if(!a)return null;const path=toPath(a.getAttribute('href'));return path&&reviewPattern.test(path)?BASE+path:null;}
+  function listingCards(doc){let cards=[...doc.querySelectorAll('li.film-detail,article.film-detail,.film-detail')];
+    if(!cards.length)cards=[...doc.querySelectorAll('.film-detail-content,article.film-detail,li.film-detail')];
+    if(!cards.length){const anchors=[...doc.querySelectorAll('h2 a[href]')].filter(a=>reviewLink(a));cards=anchors.map(a=>a.closest('li,article,.film-detail')||a.parentElement);}
+    const out=[],seen=new Set();for(const card of cards){const anchors=[...card.querySelectorAll('h2 a[href],h3 a[href],a[href]')];const a=anchors.find(x=>reviewLink(x));if(!a)continue;const url=reviewLink(a);if(seen.has(url))continue;seen.add(url);
+      const heading=a.closest('h2,h3')||card.querySelector('h2,h3');const title=(a.getAttribute('title')||heading?.textContent||a.textContent||'Untitled').trim().replace(/\s+/g,' ');
+      const text=[...card.querySelectorAll('p, time, .date, .film-detail-meta')].map(x=>x.textContent).join(' ')+' '+card.textContent;let watched='';const wm=text.match(/(?:Rewatched|Watched)(?:\s+on)?\s+((?:\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})|(?:[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})|(?:\d{4}-\d{2}-\d{2}))/i);if(wm)watched=wm[1];
+      const possibleDate=[...card.querySelectorAll('time[datetime],.date time,.date a')].find(t=>/watched|rewatched/i.test(t.closest('.date, .film-detail-meta, p')?.textContent||''));
+      if(!watched&&possibleDate){const d=possibleDate.getAttribute('datetime')||possibleDate.textContent.trim();if(dateStamp(d)!==null)watched=d;}
+      out.push({title,watched,url});
+    }return out;
+  }
+  function dateStamp(value) {
+    const s=String(value||'').replace(/\s+/g,' ').trim();
+    if(!s)return null;
+    const monthNames={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+    let y,m,d,hit;
+    if(hit=s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/)){y=+hit[1];m=+hit[2];d=+hit[3];}
+    else if(hit=s.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/)){d=+hit[1];m=monthNames[hit[2].slice(0,3).toLowerCase()];y=+hit[3];}
+    else if(hit=s.match(/\b([A-Za-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?[,]?\s+(\d{4})\b/i)){m=monthNames[hit[1].slice(0,3).toLowerCase()];d=+hit[2];y=+hit[3];}
+    if(!m||!d||!y||y<1888||y>2100)return null;
+    const dt=new Date(Date.UTC(y,m-1,d));
+    return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt.getTime():null;
+  }
+  function extractWatchedDate(doc){
+    // Prefer a watching-specific label; general <time> elements often mean publication date.
+    const selectors=['.film-detail-meta','.review-meta','.review-date','.diary-entry','.date','.film-detail-content','.review'];
+    const all=[];
+    for(const selector of selectors){for(const el of doc.querySelectorAll(selector)){
+      let t=(el.textContent||'').replace(/\s+/g,' ').trim();
+      const match=t.match(/\b(?:Rewatched|Watched)(?:\s+on)?\s+((?:\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})|(?:[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})|(?:\d{4}-\d{2}-\d{2}))/i);
+      if(match&&dateStamp(match[1])!==null)all.push(match[1]);
+      const label=/\b(?:Rewatched|Watched)\b/i.test(t.slice(0,200));
+      if(label){for(const time of el.querySelectorAll('time[datetime]')){
+        const d=time.getAttribute('datetime');if(dateStamp(d)!==null)all.push(d);
+      }}
+    }}
+    return all[0]||'';
+  }
+  function findNext(doc,prefix,current){
+    const links=[...doc.querySelectorAll('a[href]')];const explicit=links.find(a=>{
+      const p=toPath(a.getAttribute('href'));return p&&p.startsWith(prefix) && (/\bnext\b|\bolder\b/i.test(a.textContent||'')||a.matches('a.next,a[rel="next"],.pagination .next'));
+    });if(explicit){let p=toPath(explicit.getAttribute('href'));if(p&&!p.endsWith('/page/'+current+'/'))return BASE+p;}
+    const re=/\/page\/(\d+)\//;const next=links.find(a=>{const p=toPath(a.getAttribute('href'));return p&&p.startsWith(prefix)&&Number(p.match(re)?.[1])===current+1;});return next?BASE+toPath(next.getAttribute('href')):null;
+  }
+  async function enumerate(sorted){const base=BASE+'/'+USER+'/reviews/films/'+(sorted?'by/activity/':'');let next=base,pg=0,seenPages=new Set(),found=0,complete=true;while(next&&pg<750){checkStop();if(seenPages.has(next)){complete=false;break;}seenPages.add(next);pg++;
+      progress(sorted?'reading review popularity…':'finding all reviews…','page '+pg+(sorted?' · collecting all-time review activity order':' · default review-date order'), sorted?33:Math.min(30,pg*2));
+      let doc;try{doc=await getHTML(next);}catch(err){if(pg===1)throw err;complete=false;warnings.add('Could not retrieve review listing page '+pg+': '+err.message);break;}
+      const items=listingCards(doc);if(!items.length){if(pg===1)throw new Error('no reviews found, or the page format has changed.');complete=false;warnings.add('Review listing page '+pg+' had no recognizable review cards.');break;}
+      for(const item of items){if(sorted){if(!popularity.has(item.url))popularity.set(item.url,popularity.size);}else if(!reviews.has(item.url)){reviews.set(item.url,{...item,dateRank:order.length,likes:null,detailChecked:false,note:''});order.push(item.url);found++;}}
+      if(!sorted){$('n-reviews').textContent=pretty(reviews.size);if(pg===1)show();if(found>=LIMIT){complete=false;warnings.add('Review limit reached ('+LIMIT+'); only the first '+found+' reviews will appear.');break;}}
+      const prefix='/'+USER+'/reviews/films/';next=findNext(doc,prefix,pg);
+      if(sorted && popularity.size>=reviews.size)break;
+      if(!next)break;
+    }
+    if(pg>=750&&next){complete=false;warnings.add('Reached the safety limit for listing pages.');}
+    return complete;
+  }
+  const warnings=new Set();
+  async function rssFallback(){
+    const url=BASE+'/'+USER+'/rss/';let response;
+    try{response=await fetch('https://proxy.cors.dev/'+url,{credentials:'omit'});}catch{return 0;}
+    if(!response.ok)return 0;
+    const xml=new DOMParser().parseFromString(await response.text(),'application/xml');
+    if(xml.querySelector('parsererror'))return 0;
+    const val=(node,name)=>node.getElementsByTagNameNS('*',name)[0]?.textContent?.trim()||'';
+    const candidates=[];
+    for(const item of xml.getElementsByTagName('item')){
+      const guid=val(item,'guid'),url=val(item,'link');
+      if(!guid.startsWith('letterboxd-review-')||!url)continue;
+      let u;try{u=new URL(url,BASE);}catch{continue;}
+      if(u.origin!==BASE||!reviewPattern.test(u.pathname))continue;
+      const title=val(item,'filmTitle')||val(item,'title').replace(/\s*-\s*★.*$/,'');
+      const watched=val(item,'watchedDate'),posted=Date.parse(val(item,'pubDate'))||0;
+      candidates.push({url:u.href,title,watched,posted});
+    }
+    candidates.sort((a,b)=>b.posted-a.posted);
+    for(const item of candidates.slice(0,LIMIT)){
+      if(reviews.has(item.url))continue;
+      reviews.set(item.url,{...item,dateRank:order.length,likes:null,detailChecked:false,note:'RSS-only: likes unavailable.'});
+      order.push(item.url);
+    }
+    return reviews.size;
+  }
+  function measureLikes(doc){for(const el of doc.querySelectorAll('[data-likes-page][data-count]')){
+      const owner=(el.getAttribute('data-owner')||'').toLowerCase();if(owner && owner!==USER)continue;
+      const n=number(el.getAttribute('data-count'));if(n!=null)return n;
+    }
+    for(const el of doc.querySelectorAll('.js-like-count,.like-count,a[href$="/likes/"],.likes-count')){
+      const text=el.getAttribute('title')||el.textContent||'';const m=text.match(/([\d,.]+\s*[kKmM]?)\s*likes?\b/i);if(m)return compactNum(m[1]);
+    }
+    const text=doc.body?.textContent||'';const m=text.match(/\b([\d,]+)\s+likes\b/i);return m?number(m[1]):null;
+  }
+  const tabs=[['date','1 · review date'],['watched','2 · watched date'],['likes','3 · most likes']];
+  function compareReviews(key,x,y){
+    if(key==='watched'){
+      const dx=dateStamp(x.watched),dy=dateStamp(y.watched);
+      if(dx===null&&dy!==null)return 1;
+      if(dy===null&&dx!==null)return -1;
+      if(dx!==null&&dy!==null&&dx!==dy)return dy-dx;
+    }
+    if(key==='likes'){
+      const lx=x.likes??-1,ly=y.likes??-1;
+      if(lx!==ly)return ly-lx;
+      const px=popularity.get(x.url)??Number.MAX_SAFE_INTEGER;
+      const py=popularity.get(y.url)??Number.MAX_SAFE_INTEGER;
+      if(px!==py)return px-py;
+    }
+    return x.dateRank-y.dateRank;
+  }
+  function ordered(key){return [...reviews.values()].sort((x,y)=>compareReviews(key,x,y));}
+  function sorted(){return ordered(activeTab);}
+  function makeCSV(rows){
+    const header=['Order','Movie','Date watched','Likes','Review URL','Review date rank','Review popularity rank (all time)','Notes'];
+    const encode=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    return '\uFEFF'+[header,...rows.map((r,i)=>[i+1,r.title,r.watched,r.likes,r.url,r.dateRank+1,popularity.has(r.url)?popularity.get(r.url)+1:'',r.note])].map(row=>row.map(encode).join(',')).join('\r\n');
+  }
+  function download(content,name,type){const blob=new Blob([content],{type:type||'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+  function fullHTML(){
+    const tables=tabs.map(([key,title])=>`<section><h2>${escape(title)}</h2><div class="tablewrap"><table><colgroup><col class="rankcol"><col><col class="datecol"><col class="likescol"></colgroup><thead><tr><th class="rank">#</th><th>movie</th><th>watched date</th><th class="num">likes</th></tr></thead><tbody>${ordered(key).map((r,i)=>`<tr><td class="rank">${i+1}</td><td class="movie"><a href="${escape(r.url)}" target="_blank" rel="noopener">${escape(r.title)}</a></td><td class="watched">${escape(r.watched||'—')}</td><td class="num">${r.likes??'—'}</td></tr>`).join('')}</tbody></table></div></section>`).join('');
+    const reportStyle=`@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");:root{color-scheme:light;--bg:#fff0f5;--paper:#fffafc;--line:#ead4df;--ink:#57424f}*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:14px/1.6 'Archivo',sans-serif;text-transform:lowercase;-webkit-font-smoothing:antialiased}.wrap{max-width:1050px;margin:0 auto;padding:38px 22px 70px}.eyebrow{font-size:11px;letter-spacing:.18em;color:#a07891}h1,h2{font-family:'Elsie',serif;font-weight:400;color:#77536b}h1{font-size:clamp(34px,5vw,50px);margin:9px 0 10px;letter-spacing:-1px}h2{font-size:26px;margin:32px 0 14px}p{color:#8e7784;margin:0 0 28px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:515px;font-size:13px}col.rankcol{width:40px}col.datecol{width:145px}col.likescol{width:64px}th{background:#f7e9f0;color:#785f70;letter-spacing:.035em;font-size:11px;font-weight:600;text-align:left;padding:12px 13px}td{padding:11px 13px;border-top:1px solid #f2e7ed;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}td.rank,th.rank{padding:10px 4px;text-align:center;color:#a18a96;font-variant-numeric:tabular-nums}td.movie{font-weight:500}td.watched{color:#8e7584;white-space:nowrap;font-variant-numeric:tabular-nums}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;padding-right:18px}a{color:#8f5579;text-decoration:none}a:hover{text-decoration:underline}@media(max-width:650px){.wrap{padding:24px 12px}col.rankcol{width:38px}col.datecol{width:130px}col.likescol{width:56px}td,th{padding:10px 8px}td.num,th.num{padding-right:10px}}`;
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>letterboxd review stats for @'+escape(USER)+'</title><style>'+reportStyle+'</style></head><body><main class="wrap"><div class="eyebrow">letterboxd</div><h1>@'+escape(USER)+' / reviews</h1><p>'+reviews.size+' reviews · '+new Date().toLocaleDateString()+'</p>'+tables+'</main></body></html>';
+  }
+  $('downloadcsv').onclick=()=>download(makeCSV(sorted()),'letterboxd_'+USER+'_'+activeTab+'.csv');
+  $('downloadall').onclick=()=>download(fullHTML(),'letterboxd_'+USER+'_all_3_orders.html','text/html;charset=utf-8');
+  $('search').oninput=e=>{search=e.target.value.toLowerCase().trim();show();};
+  function show(){
+    const n=[...reviews.values()];const knownLikes=n.filter(r=>r.likes!=null);
+    const knownWatched=n.filter(r=>dateStamp(r.watched)!==null);
+    $('n-reviews').textContent=pretty(reviews.size);
+    $('n-done').textContent=pretty(n.filter(r=>r.detailChecked).length);
+    $('n-likes').textContent=knownLikes.length?pretty(knownLikes.reduce((s,r)=>s+r.likes,0)):'—';
+    $('n-watched').textContent=pretty(knownWatched.length);
+    const nav=$('tabs');nav.innerHTML='';for(const [key,title] of tabs){const b=document.createElement('button');b.textContent=title;b.className=activeTab===key?'active':'';b.onclick=()=>{activeTab=key;show();};nav.appendChild(b);}
+    const items=sorted().filter(r=>r.title.toLowerCase().includes(search));
+    $('statusnote').textContent=items.length+' reviews · '+knownWatched.length+' dated · '+knownLikes.length+' with likes';
+    $('table').innerHTML=items.length?items.map((r,i)=>`<tr><td class="rank">${i+1}</td><td class="movie"><a href="${escape(r.url)}" target="_blank" rel="noopener">${escape(r.title)}</a>${r.note?'<span title="'+escape(r.note)+'" class="badge missing">check</span>':''}</td><td class="watched">${escape(r.watched||'—')}</td><td class="num">${r.likes??'<span class="missing">—</span>'}</td></tr>`).join(''):'<tr><td colspan="4" class="muted">no reviews found yet.</td></tr>';
+    $('downloadcsv').disabled=!reviews.size;$('downloadall').disabled=!reviews.size;
+    if(warnings.size){$('warning').classList.remove('hidden');$('warning').textContent=[...warnings].join(' ');}else $('warning').classList.add('hidden');
+  }
+  try{
+    try{networkComplete=await enumerate(false);}
+    catch(err){
+      const recovered=await rssFallback();
+      if(!recovered)throw err;
+      networkComplete=false;
+      warnings.add('review pages unavailable; showing recent rss reviews only. likes are unverified until details load.');
+    }
+    show();
+    if(stopped)return;
+    progress('reading review activity ranking…','used to break equal-like ties.');
+    try{popularityComplete=await enumerate(true);}catch(err){popularityComplete=false;warnings.add('popularity ranking unavailable; equal likes use review date.');}if(!popularityComplete)warnings.add('review activity sort incomplete; likes ties may use review-date order.');
+    show();if(stopped)return;
+    const values=[...reviews.values()];for(let i=0;i<values.length;i++){
+      checkStop();const r=values[i];progress('reading review details…','review '+(i+1)+' of '+values.length+': '+r.title,34+(66*(i+1)/values.length));$('counter').textContent=(i+1)+' / '+values.length;
+      try{
+        const doc=await getHTML(r.url);
+        r.detailChecked=true;
+        r.likes=measureLikes(doc);
+        if(dateStamp(r.watched)===null){const extracted=extractWatchedDate(doc);if(extracted)r.watched=extracted;}
+        if(r.likes==null)r.note='like count unavailable.';
+      }catch(err){if(stopped)throw err;failures++;r.note=err.message;if(failures>=8){warnings.add('multiple review requests failed; scan stopped early.');break;}}
+      if(i%3===0||i===values.length-1)show();
+    }
+    running=false;show();$('stop').disabled=true;$('fill').style.width='100%';
+    if(!networkComplete)warnings.add('review list may be incomplete.');
+    if(failures)warnings.add(failures+' review pages failed to load; their like counts or watched dates may be missing.');
+    show();progress('review scan finished',reviews.size+' reviews discovered · '+[...reviews.values()].filter(r=>dateStamp(r.watched)!==null).length+' watched dates found · '+[...reviews.values()].filter(r=>r.likes!==null).length+' like counts found.',100);
+  }catch(err){if(stopped)return;running=false;warnings.add('scan interrupted: '+err.message+' partial results can still be downloaded.');show();progress('unable to finish scan',err.message);$('stop').disabled=true;}
+}
+function normalize(v){v=String(v||'').trim();if(/^https?:\/\//i.test(v)){try{const u=new URL(v);if(!['www.letterboxd.com','letterboxd.com'].includes(u.hostname.toLowerCase()))return '';v=u.pathname.split('/').filter(Boolean)[0]||'';}catch{return '';}}return /^[a-z0-9_]{1,35}$/i.test(v)?v.toLowerCase():'';}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const user=normalize(document.getElementById('username').value);if(!user){document.getElementById('hint').textContent='enter a valid letterboxd username.';return;}const limit=Number(document.getElementById('limit').value)||100;document.getElementById('hint').textContent='reading public review pages…';letterboxdReviewScan(user,limit);});
+</script></body></html>

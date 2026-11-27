@@ -1,0 +1,209 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Letterboxd Follower & Ratio Checker</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&amp;family=Elsie:wght@400;900&amp;display=swap" rel="stylesheet"><style>
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}body{margin:0;background:var(--pink);color:var(--ink);font:14px/1.65 'Archivo',sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:850px;margin:0 auto;padding:clamp(28px,6vw,56px) 18px 70px}
+h1,h2{font-family:'Elsie',serif;font-weight:400;color:#76556a}
+h1{font-size:clamp(42px,7vw,70px);line-height:1.1;letter-spacing:-1px;margin:14px 0 14px}h2{font-size:25px;margin:0 0 14px}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#986f85}
+p{margin:8px 0 15px;color:#776171}.sub{font-size:12px;color:var(--muted);line-height:1.55}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:23px 25px;margin:17px 0;box-shadow:0 2px 8px #6c385008}
+.row{display:flex;align-items:end;gap:13px;flex-wrap:wrap}.field{flex:1;min-width:min(100%,220px)}
+label{display:block;margin:8px 0 7px;font-size:12px;font-weight:650;color:#795c6d}
+input,select{font:inherit;background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:11px 13px;max-width:100%;min-height:43px}
+input[type=text]{width:100%}input[type=number]{width:113px}select{width:100%}
+input:focus,select:focus{outline:2px solid #e6bccf;outline-offset:1px}
+.button{font:600 13px/1.3 'Archivo',sans-serif;color:#594355;background:#e8c5d6;border:1px solid #d9adc2;border-radius:7px;min-height:43px;padding:12px 19px;cursor:pointer}
+.button:hover{background:#e2b8cd}.features{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 23px}.features span{font-size:12px;color:#735a68;border:1px solid #ebd4df;border-radius:999px;padding:5px 10px;background:#fff8fb}
+.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}
+.note{background:#f5eefa;border-left:3px solid #c9b5dc;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:18px 0;font-size:12px;color:#766281}
+.note a{color:#8a5b79}
+.status{font-size:12px;color:#94677f;min-height:20px;margin:10px 0 0}
+footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}a{color:#895a78}
+@media(max-width:570px){.panel{padding:18px 16px}.field{flex-basis:100%}.button{width:100%}input[type=number]{width:100%}}
+</style></head><body><main><div class="eyebrow">letterboxd</div><h1>follow checker</h1><div class="features"><span>not following back</span><span>ratio ≥ 1.2</span><span>ratio ≥ 1.1</span><span>ratio (all)</span><span>inactive ≥ 2 weeks</span><span>inactive ≥ 4 weeks</span><span>non-english</span></div><section class="panel"><h2>username</h2><form id="f" class="row"><div class="field"><label for="username">letterboxd username</label><input required id="username" type="text" autocomplete="off" spellcheck="false" placeholder="username"></div><div class="field" style="flex:0 1 215px"><label for="mode">additional checks</label><select id="mode"><option value="none">off</option><option value="rss">recent writing</option><option value="bios">writing + bios</option><option value="activity">recent activity</option></select></div><button class="button" type="submit">check account</button></form><div id="hint" class="status" role="status"></div></section><div class="note"><strong>public-page relay.</strong> uses <a href="https://cors.dev/" target="_blank" rel="noopener">cors.dev</a> to retrieve public letterboxd pages. no password is sent. partial follower lists can affect results.</div><footer>public accounts · no login · unofficial checker</footer></main><script>function letterboxdScan(USER, MODE) {
+  (async () => {
+    const BASE = 'https://letterboxd.com';
+    if (!/^([a-z0-9_.-]{1,100})$/i.test(USER)) { alert('Please enter a valid Letterboxd username.'); return; }
+    // Username-only version: use a public-data CORS relay rather than a Letterboxd bookmark.
+    if (window.__personalLbScanClose) window.__personalLbScanClose();
+    const h = document.createElement('div');
+    h.id = 'personal-lb-checker';
+    h.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;display:block';
+    document.documentElement.appendChild(h);
+    const shadow = h.attachShadow({mode:'open'});
+    const css = `
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");
+:host{all:initial;color-scheme:light;--blush:#fff0f5;--paper:#fffafc;--border:#ead4df;--muted:#8a7480;--text:#57424f;--plum:#725165;--sage:#e7f0e9;--lilac:#eee7f8;--peach:#f8e8df;font:14px/1.55 'Archivo',sans-serif}
+*{box-sizing:border-box}
+.shell{height:100vh;overflow:auto;background:var(--blush);color:var(--text);font:14px/1.55 'Archivo',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 22px 64px}
+h1{font:400 clamp(35px,4.5vw,58px)/1.25 'Elsie',serif;letter-spacing:-.4px;margin:4px 0 12px;color:#77536b}
+h2{font:400 26px/1.25 'Elsie',serif;margin:0 0 10px;color:#77536b}
+p{margin:8px 0;color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.top .small{letter-spacing:.16em;font-size:10px;color:#9c7287}
+button,input,textarea,select{font-family:'Archivo',sans-serif}
+button{color:#624757;background:#f1dfe9;border:1px solid #dfbece;border-radius:7px;padding:9px 13px;cursor:pointer;font-size:12px;font-weight:600;transition:background .16s}
+button:hover{background:#ead0de}button:disabled{opacity:.46;cursor:not-allowed}
+.close{font-size:13px;white-space:nowrap;background:#fffafd;border-color:var(--border)}
+.danger{background:#f7e4df;border-color:#edc5c0;color:#996e65}
+.panel{background:var(--paper);border:1px solid var(--border);border-radius:11px;padding:20px 22px;margin:15px 0;box-shadow:0 2px 8px #6c385007}
+.bar{height:5px;background:#f1dee8;border-radius:20px;overflow:hidden;margin:15px 0 8px}
+.bar div{height:100%;width:0;background:#c5a7d7;transition:width .16s}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{border:1px solid #e8d5df;border-radius:9px;padding:14px 16px;background:#fffafd}
+.stat:nth-child(1){background:#f5e8ee}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}.stat:nth-child(5){background:#f5e8ee}.stat:nth-child(6){background:var(--lilac)}
+.stat strong{display:block;font:600 28px/1.3 'Archivo',sans-serif;color:#604858;margin-bottom:4px}
+.stat span{font-size:11px;color:#806977}
+.action,.inputrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:15px 0}
+.tabs{display:flex;gap:3px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--border)}
+.tabs button{background:transparent;border:0;border-radius:0;padding:10px 15px 12px;font:400 13px/1.4 'Archivo',sans-serif;color:#957989;position:relative}
+.tabs button.active{background:transparent;color:#66465c}
+.tabs button.active::after{content:'';height:2px;position:absolute;bottom:-1px;left:12px;right:12px;background:#be8ea9}
+.search,select,textarea{padding:10px 12px;border-radius:7px;background:#fff;border:1px solid #ddc9d5;color:var(--text);outline:none;font-size:13px}
+.search{width:min(380px,100%)}.search:focus,select:focus,textarea:focus{border-color:#b98da6;box-shadow:0 0 0 3px #f0d9e5}
+textarea{width:100%;height:85px;resize:vertical}
+.tablewrap{overflow:auto;max-height:64vh;border:1px solid var(--border);border-radius:8px;background:#fff}
+table{width:100%;min-width:580px;border-collapse:collapse;table-layout:fixed;font:13px/1.5 'Archivo',sans-serif;text-align:left}
+col.countcol{width:105px}col.ratiocol{width:138px}
+th{position:sticky;top:0;background:#f7e9f0;color:#7e6172;padding:12px 13px;text-align:left;white-space:nowrap;z-index:1;font-size:11px;letter-spacing:.035em;font-weight:600}
+td{padding:12px 13px;border-top:1px solid #f1e4eb;vertical-align:middle;color:#5e4c58;overflow-wrap:anywhere}
+tbody tr:nth-child(even){background:#fffafd}tbody tr:hover{background:#fcf1f6}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+a{color:#8b5475;text-decoration:none;text-underline-offset:3px}a:hover{text-decoration:underline;color:#67435b}
+.secondary{font-size:11px;color:#947f8b}.notice{font-size:12px;color:#956a7b}.hidden{display:none!important}
+.entry{margin:0 0 10px}.sample{white-space:pre-wrap;overflow-wrap:anywhere;background:#fbf2f7;padding:8px;border-radius:6px;max-width:660px;font-size:12px}
+details summary{cursor:pointer;color:#9a6782}
+.detail-note{font-size:12px;color:#8a7480;line-height:1.55}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{padding:20px 11px 48px}.panel{padding:15px 12px}.stat{padding:13px}.tablewrap{max-height:65vh}th,td{padding:10px 8px}col.countcol{width:88px}col.ratiocol{width:108px}.top{gap:10px}}
+`;
+    shadow.innerHTML = `<style>${css}</style><main class="shell"><div class="wrap">
+<div class="top"><div><div class="small muted">letterboxd</div><h1>@${USER} / follow checker</h1></div><button class="close" id="close">✕ close</button></div>
+<div class="panel"><b id="stage">starting scan…</b><p class="small" id="progress">reading public pages…</p><div class="bar"><div id="fill"></div></div><div class="action"><button class="danger" id="stop">stop scan</button><span class="notice" id="warning"></span></div></div>
+<div class="grid"><div class="stat"><strong id="a-following">—</strong><span>following</span></div><div class="stat"><strong id="a-followers">—</strong><span>followers retrieved</span></div><div class="stat"><strong id="a-notback">—</strong><span>possible non-followers</span></div><div class="stat"><strong id="a-language">—</strong><span>non-english found</span></div><div class="stat"><strong id="a-activity">—</strong><span>activity accounts checked</span></div><div class="stat"><strong id="a-inactive4">—</strong><span>inactive ≥ 4 weeks</span></div></div>
+<div class="panel"><div class="tabs" id="tabs"></div><div class="inputrow"><input class="search" id="search" placeholder="search accounts…" aria-label="search results"><button id="csv">export csv</button><button id="report">export html</button></div><p id="info" class="small muted"></p><div class="tablewrap" id="results"></div></div>
+<details class="panel"><summary>check writing manually</summary><p class="detail-note">choose an account and paste a comment, review, or list caption.</p><div class="inputrow"><select id="person"><option value="">choose account…</option></select><input id="sourceurl" class="search" placeholder="source link (optional)"></div><textarea id="extra" placeholder="paste text…"></textarea><div class="action"><button id="add">check text</button><span class="small muted" id="addstatus"></span></div></details>
+<p class="small muted">possible non-followers may include accounts missing from a capped follower list. language matches cover available writing only. inactivity checks use the public “more activity” feed; accounts with no visible entries are included as 5+ weeks (exact date unknown). unreadable accounts are excluded rather than marked inactive.</p>
+</div></main>`;
+    const el = id => shadow.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const short = (s,max=250) => String(s || '').slice(0,max);
+    const state = {following:new Map(),followers:new Map(),langs:new Map(),activities:new Map(),activityErrors:new Map(),activityStarted:false,activityDone:false,activityChecked:0,activityAsOf:null,checked:0,expected:0,cancel:false,ready:false,langDone:false,warnings:[], tab:'notback',query:'',status:'',stage:'',networkComplete:false};
+    const tabs = [{id:'notback',label:'1 · not following back'},{id:'r12',label:'2 · ratio ≥ 1.2'},{id:'r11',label:'3 · ratio ≥ 1.1'},{id:'rall',label:'4 · ratio (all)'},{id:'inactive2w',label:'5 · inactive ≥ 2 weeks'},{id:'inactive4w',label:'6 · inactive ≥ 4 weeks'},{id:'language',label:'7 · non-english found'},{id:'all',label:'all followed accounts'}];
+    function close(){state.cancel=true;h.remove();window.__personalLbScanClose=null;}
+    window.__personalLbScanClose=close;el('close').onclick=close;
+    el('stop').onclick=()=>{state.cancel=true;el('stage').textContent='Stopping…';el('stop').disabled=true;};
+    function stat(){el('a-following').textContent=state.networkComplete?state.following.size:'…';el('a-followers').textContent=state.networkComplete?state.followers.size:'…';el('a-notback').textContent=state.networkComplete?list('notback').length:'…';el('a-language').textContent=state.langs.size;el('a-activity').textContent=state.activityStarted?state.activityChecked+'/'+state.expected:'—';el('a-inactive4').textContent=state.activityStarted?list('inactive4w').length:'—';}
+    function ratio(p){if(!Number.isFinite(p.followers)||!Number.isFinite(p.following))return null;if(p.followers===0)return p.following>0?Infinity:null;return p.following/p.followers;}
+    function ratioText(p){const v=ratio(p);return v===null?'unknown':v===Infinity?'∞':v.toFixed(3);}
+    function link(p){return BASE+'/'+encodeURIComponent(p.user)+'/';}
+    // Sort by following/followers, including Infinity when followers=0.
+    // Unknown ratios remain visible in the all-ratios tab, at the bottom.
+    function sortRatioDesc(x,y){const a=ratio(x),b=ratio(y);if(a===null)return b===null?x.user.localeCompare(y.user):1;if(b===null)return -1;if(a!==b)return a>b?-1:1;return x.user.localeCompare(y.user);}
+    const DAY=86400000;
+    function activityUrl(p){return link(p)+'activity/';}
+    function activityAgeDays(entry){return entry?.kind==='dated'?Math.max(0,(state.activityAsOf-entry.ts)/DAY):null;}
+    function activityAgeText(entry){if(!entry)return 'not checked';if(entry.kind==='empty')return '≥ 5 weeks · no visible activity';const days=Math.floor(activityAgeDays(entry));if(days===0)return 'less than 1 day';if(days<7)return days+' day'+(days===1?'':'s');const weeks=Math.floor(days/7),remainder=days%7;return weeks+' week'+(weeks===1?'':'s')+(remainder?' '+remainder+' day'+(remainder===1?'':'s'):'');}
+    function activityDateText(entry){return entry?.kind==='empty'?'No activity shown':entry?.kind==='dated'?new Date(entry.ts).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Not checked';}
+    // No visible entries are an unknown 5+ weeks, so display them first, without inventing an exact date.
+    function sortInactive(x,y){const a=state.activities.get(x.user),b=state.activities.get(y.user);if(a.kind!==b.kind)return a.kind==='empty'?-1:1;if(a.kind==='dated'&&b.kind==='dated'&&a.ts!==b.ts)return a.ts-b.ts;return x.user.localeCompare(y.user);}
+    function list(id){const a=[...state.following.values()].sort((x,y)=>x.user.localeCompare(y.user));if(id==='all')return a;if(id==='notback')return a.filter(x=>!state.followers.has(x.user));if(id==='rall')return a.sort(sortRatioDesc);if(id==='r12'||id==='r11'){const threshold=id==='r12'?1.2:1.1;return a.filter(x=>ratio(x)!==null&&ratio(x)>=threshold-1e-10).sort(sortRatioDesc);}if(id==='inactive2w'||id==='inactive4w'){const days=id==='inactive2w'?14:28;return a.filter(x=>{const v=state.activities.get(x.user);return v&&(v.kind==='empty'||activityAgeDays(v)>=days);}).sort(sortInactive);}if(id==='language')return a.filter(x=>(state.langs.get(x.user)||[]).length);return [];}
+    function isInactiveTab(id){return id==='inactive2w'||id==='inactive4w';}
+    function render(){stat();const nav=el('tabs');nav.innerHTML='';for(const t of tabs){const b=document.createElement('button');b.textContent=t.label+' ('+(state.networkComplete&&(!isInactiveTab(t.id)||state.activityStarted)?list(t.id).length:'—')+')';b.className=t.id===state.tab?'active':'';b.onclick=()=>{state.tab=t.id;render();};nav.appendChild(b);}const filtered=list(state.tab).filter(p=>(p.user+' '+p.name).toLowerCase().includes(state.query));el('info').textContent=filtered.length+' shown'+(state.tab==='language'?' · writing checked: '+state.checked+'/'+state.expected:'')+(state.tab==='rall'?' · unknown ratios last':'')+(isInactiveTab(state.tab)?(state.activityStarted?' · checked: '+state.activityChecked+'/'+state.expected+' · unavailable: '+state.activityErrors.size+(state.activityDone?' · scan complete':' · scan in progress / incomplete'):' · choose “recent activity” under additional checks and rerun to populate'):'');if(!state.networkComplete){el('results').innerHTML='<p class="muted">reading accounts…</p>';return;}if(!filtered.length){el('results').innerHTML='<p class="muted" style="padding:14px">'+(isInactiveTab(state.tab)&&!state.activityStarted?'Select “recent activity” in additional checks to scan public activity.':isInactiveTab(state.tab)&&!state.activityDone?'No qualifying accounts in the results checked so far.':'no matching accounts.')+'</p>';return;}
+      if(isInactiveTab(state.tab))el('results').innerHTML='<table style="min-width:620px"><colgroup><col style="width:32%"><col style="width:25%"><col style="width:26%"><col style="width:17%"></colgroup><thead><tr><th>account</th><th>last public activity</th><th>inactive for</th><th>source</th></tr></thead><tbody>'+filtered.map(p=>{const a=state.activities.get(p.user);return `<tr><td><a href="${esc(link(p))}" target="_blank" rel="noopener">@${esc(p.user)}</a><div class="secondary">${esc(p.name)}</div></td><td>${esc(activityDateText(a))}${a?.description?`<div class="secondary">${esc(short(a.description,105))}</div>`:''}</td><td>${esc(activityAgeText(a))}${a?.kind==='empty'?'<div class="secondary">exact last date unknown</div>':''}</td><td><a href="${esc(activityUrl(p))}" target="_blank" rel="noopener">more activity</a></td></tr>`;}).join('')+'</tbody></table>';
+      else if(state.tab==='language')el('results').innerHTML='<table style="min-width:650px;table-layout:auto"><thead><tr><th>account</th><th>language / script</th><th>evidence</th></tr></thead><tbody>'+filtered.map(p=>{const a=state.langs.get(p.user)||[];return `<tr><td><a href="${esc(link(p))}" target="_blank" rel="noopener">@${esc(p.user)}</a><div class="secondary">${esc(p.name)}</div></td><td>${esc([...new Set(a.map(e=>e.lang))].join(', '))}</td><td><details><summary>${a.length} sample(s)</summary>${a.map(e=>`<div class="entry"><b>${esc(e.lang)}</b> · ${esc(e.type)} · <a href="${esc(e.url)}" target="_blank" rel="noopener">Source</a><div class="sample">${esc(e.text)}</div></div>`).join('')}</details></td></tr>`;}).join('')+'</tbody></table>';
+      else el('results').innerHTML='<table><colgroup><col><col class="countcol"><col class="countcol"><col class="ratiocol"></colgroup><thead><tr><th>account</th><th class="num">following</th><th class="num">followers</th><th class="num">ratio</th></tr></thead><tbody>'+filtered.map(p=>`<tr><td><a href="${esc(link(p))}" target="_blank" rel="noopener">@${esc(p.user)}</a><div class="secondary">${esc(p.name)}</div></td><td class="num">${p.following??'?'}</td><td class="num">${p.followers??'?'}</td><td class="num">${ratioText(p)}</td></tr>`).join('')+'</tbody></table>';
+    }
+    el('search').oninput=e=>{state.query=e.target.value.toLowerCase().trim();render();};
+    function status(title,detail,progress){el('stage').textContent=title;el('progress').textContent=detail||'';if(progress!==undefined)el('fill').style.width=(Math.max(0,Math.min(100,progress)))+'%';}
+    function safeUrl(url, prefix){const u=new URL(url,BASE);if(u.origin!==BASE||!u.pathname.startsWith(prefix))throw Error('Unexpected URL on public page: '+u.pathname);return u.toString();}
+    const delay=ms=>new Promise(r=>setTimeout(r,ms));let last=0;
+    async function request(url){if(state.cancel)throw Error('Scan cancelled by user.');const w=Math.max(0,900-(Date.now()-last));if(w)await delay(w);if(state.cancel)throw Error('Scan cancelled by user.');last=Date.now();const target=new URL(url,BASE);if(target.origin!==BASE)throw Error('Only public Letterboxd URLs may be requested.');
+      const relay='https://proxy.cors.dev/'+target.href;
+      let r;try{r=await fetch(relay,{credentials:'omit',redirect:'follow'});}catch(e){throw Error('Public relay could not be reached (network/CORS error). The username-only scan needs a server to read Letterboxd pages.');}
+      if(!r.ok){throw Error('Public page retrieval returned HTTP '+r.status+'. Letterboxd may be blocking server requests; this file cannot override that.');}
+      const payload=await r.text();if(/cf-challenge|cf-turnstile|challenge-platform|just a moment|verify you are human/i.test(payload.slice(0,3500)))throw Error('Letterboxd presented an access challenge to the public relay. Scan stopped without attempting to bypass it.');
+      return payload;}
+    const number = (str,re)=>{const m=str.match(re);return m?Number(m[1].replace(/,/g,'')):null;};
+    function parseNetworkPage(markup){const doc=new DOMParser().parseFromString(markup,'text/html');let nodes=[...doc.querySelectorAll('td.table-person')];if(!nodes.length)nodes=[...doc.querySelectorAll('.person-summary')];if(!nodes.length)nodes=[...doc.querySelectorAll('tr,li')].filter(x=>x.querySelector('h3.name-heading a[href]'));
+      const people=[];for(const node of nodes){let a=node.querySelector('h3.name-heading a[href],h3 a[href]');if(!a) a=[...node.querySelectorAll('a[href]')].find(x=>{try {const u=new URL(x.getAttribute('href'),BASE);return u.origin===BASE&&/^\/[a-z0-9_.-]+\/$/i.test(u.pathname);}catch{return false;}});if(!a)continue;let u;try{u=new URL(a.getAttribute('href'),BASE);}catch{continue;}const m=u.pathname.match(/^\/([a-z0-9_.-]+)\/$/i);if(u.origin!==BASE||!m)continue;const text=node.textContent.replace(/\s+/g,' ');people.push({user:m[1].toLowerCase(),name:a.textContent.trim()||m[1],followers:number(text,/([\d,]+)\s+followers?\b/i),following:number(text,/following\s+([\d,]+)\b/i)??number(text,/([\d,]+)\s+following\b/i)});}
+      let next=doc.querySelector('a.paginate-next[href],a[rel="next"][href]');if(!next)next=[...doc.querySelectorAll('a[href]')].find(x=>/^next\s*[›»→]?$/i.test(x.textContent.trim())&&/page|offset/i.test(x.getAttribute('href')||''));const empty=nodes.length===0&&(/no\s+(?:members|followers|following)|not\s+following\s+anyone|doesn.t\s+(?:follow|have\s+any\s+followers)/i.test(doc.body.textContent));return {people,next:next?.getAttribute('href')||null,empty};}
+    async function network(kind){let url=BASE+'/'+USER+'/'+kind+'/';const prefix='/'+USER+'/'+kind+'/';const seen=new Set(),found=new Map();for(let p=1;p<=300;p++){if(seen.has(url))throw Error('Repeated network page; stopping.');seen.add(url);status('reading '+kind+'…','page '+p+' · '+found.size+' accounts');const result=parseNetworkPage(await request(url));if(result.people.length===0&&!result.empty)throw Error('No recognizable accounts at '+url+'. The website may have changed or blocked the scan.');for(const a of result.people)found.set(a.user,a);if(!result.next)return found;url=safeUrl(new URL(result.next,url).toString(),prefix);}throw Error('Stopped at 300 pages to avoid an incomplete unbounded scan.');}
+    function plain(fragment){const doc=new DOMParser().parseFromString(fragment||'','text/html');doc.querySelectorAll('style,script,noscript,img').forEach(x=>x.remove());return doc.body.textContent.replace(/\s+/g,' ').trim();}
+    const scripts=[['Japanese (kana)',/[\u3040-\u30ff]/g],['Korean (Hangul)',/[\uac00-\ud7af]/g],['Chinese/Japanese characters',/[\u4e00-\u9fff]/g],['Cyrillic script',/[\u0400-\u052f]/g],['Arabic script',/[\u0600-\u06ff]/g],['Hebrew script',/[\u0590-\u05ff]/g],['Thai script',/[\u0e00-\u0e7f]/g],['Devanagari script',/[\u0900-\u097f]/g],['Greek script',/[\u0370-\u03ff]/g]];
+    const indicators={Spanish:['el','los','las','del','estoy','película','pelicula','porque','también','tambien','pero','muy','para','esta','este','siempre','que','una','por','mejor','después','despues'],French:['les','des','avec','pour','mais','pas','dans','cette','est','une','suis','encore','très','tres','jamais','film','avoir','comme','je','cest','jai','était','etait'],Portuguese:['não','nao','você','voce','gostei','muito','filme','porque','uma','mas','isso','esse','acho','tão','tao','pra','para','estou','que','dos','das'],German:['ich','nicht','und','aber','dass','eine','einer','dieser','dieses','wirklich','sehr','weil','war','mit','für','fuer','auch','habe','noch','schon','einfach'],Italian:['questa','questo','film','sono','molto','perché','perche','davvero','anche','sempre','della','degli','non','che','una','come','per','con','più','piu'],Dutch:['het','een','niet','maar','deze','voor','zijn','ook','heel','omdat','film','met','dat','wat','heb','geen','echt'],Turkish:['çok','cok','bir','film','filmi','ama','güzel','guzel','ben','için','icin','bence','şey','sey','daha','neden','sonra','değil','degil'],Indonesian:['yang','dan','aku','banget','tidak','kalau','sama','tapi','karena','sudah','lagi','ini','itu','film','bikin','jadi','gue','gua'],Polish:['jest','nie','bardzo','się','sie','ale','ten','film','było','bylo','może','moze','dla','tego','naprawdę','naprawde','jako','który','ktory'],Vietnamese:['phim','không','và','mình','nhưng','này','của','rất','một','cũng','đã','được','là','thì','cho','có','đi']};
+    const distinctive={Spanish:/\b(pero|porque|también|película|después|siempre|estoy|muy|mejor|los|las)\b/i,French:/\b(avec|pour|mais|cette|jamais|très|suis|était|encore|dans|les|des)\b/i,Portuguese:/\b(não|você|gostei|muito|isso|esse|acho|tão|estou|dos|das)\b/i,German:/\b(ich|nicht|aber|dass|wirklich|weil|für|auch|habe|einfach)\b/i,Italian:/\b(questa|questo|perché|davvero|anche|della|degli|più|molto)\b/i,Dutch:/\b(het|een|niet|maar|deze|omdat|zijn|heel|geen|echt)\b/i,Turkish:/\b(çok|güzel|için|bence|şey|değil|ben|filmi)\b/i,Indonesian:/\b(yang|banget|tidak|kalau|karena|sudah|bikin|gue|gua)\b/i,Polish:/\b(bardzo|się|było|może|naprawdę|który|jest)\b/i,Vietnamese:/\b(không|mình|nhưng|của|rất|một|cũng|được|phim)\b/i};
+    function detect(text){const clips=text.split(/(?<=[.!?。！？])\s+|[\r\n]+/).map(x=>x.trim()).filter(x=>x.length>8);if(text.length>35)clips.push(text.slice(0,850));const result=[];for(const snippet of clips.slice(0,55)){const c=(snippet.match(/\p{L}/gu)||[]).length;if(c<7)continue;for(const [name,re] of scripts){const n=(snippet.match(re)||[]).length;if(n>=4)result.push({lang:name,text:short(snippet,280)});}if(c<45)continue;const words=snippet.toLocaleLowerCase().match(/\p{L}+/gu)||[];const eng=new Set(['the','and','but','this','that','it','was','with','from','have','just','would','movie','really','good','about','what','which','when','they','that','their','film']);const english=words.filter(x=>eng.has(x)).length;let scores=[];for(const [name,lex] of Object.entries(indicators)){const hits=[...new Set(words.filter(w=>lex.includes(w)))];const strong=distinctive[name].test(snippet);if(hits.length>=4&&strong&&hits.length>=english+1)scores.push({name,score:hits.length});}scores.sort((a,b)=>b.score-a.score);if(scores.length&&(!scores[1]||scores[0].score>=scores[1].score+1))result.push({lang:scores[0].name+' (estimated)',text:short(snippet,280)});}const unique=new Map();for(const x of result)if(!unique.has(x.lang))unique.set(x.lang,x);return [...unique.values()];}
+    function record(user, lang, type, text, url){let u;try{u=new URL(url||BASE+'/'+user+'/',BASE);if(u.origin!==BASE)u=new URL(BASE+'/'+user+'/');}catch{u=new URL(BASE+'/'+user+'/');}const arr=state.langs.get(user)||[];if(arr.length>=18||arr.some(e=>e.lang===lang&&e.url===u.toString()))return;arr.push({lang,type,text,url:u.toString()});state.langs.set(user,arr);}
+    function scanText(user,type,txt,url){for(const m of detect(txt))record(user,m.lang,type,m.text,url);}
+    // The public “More activity” feed returns sections bearing activity IDs and <time datetime> timestamps.
+    // RSS misses follows, likes and comments; check the activity feed itself instead.
+    async function checkActivity(p){
+      const feedUrl=BASE+'/ajax/activity-pagination/'+encodeURIComponent(p.user)+'/';
+      const html=await request(feedUrl);
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      const entries=[...doc.querySelectorAll('section[data-activity-id], [data-activity-id]')];
+      const valid=[];
+      for(const node of entries){const tm=node.querySelector('time[datetime]');if(!tm)continue;const when=Date.parse(tm.getAttribute('datetime')||'');if(Number.isFinite(when))valid.push({ts:when,description:node.textContent.replace(/\s+/g,' ').trim()});}
+      if(valid.length){valid.sort((a,b)=>b.ts-a.ts);return {kind:'dated',ts:valid[0].ts,description:short(valid[0].description,160)};}
+      // If Letterboxd sent activity items but changed the timestamp format, we cannot call the account inactive.
+      if(entries.length)throw Error('Activity entries found, but their timestamps could not be read.');
+      const visible=doc.body?.textContent?.replace(/\s+/g,' ').trim()||'';
+      if(/<html[\s>]/i.test(html)&&!/letterboxd|activity/i.test(html.slice(0,6000)))throw Error('Unexpected response instead of a Letterboxd activity feed.');
+      if(visible.length>180&&!/no (?:recent )?activity|nothing (?:to see|here)|no results/i.test(visible))throw Error('Unrecognized activity feed response; cannot infer inactivity.');
+      // An empty successful activity feed has no visible entries. Its exact last activity is unknown.
+      return {kind:'empty',ts:null,description:''};
+    }
+    function rssItems(xml){const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw Error('Invalid RSS response.');const items=[];for(const x of doc.querySelectorAll('item')){const description=x.querySelector('description')?.textContent||'';const txt=plain(description);if(txt.length<8||/^watched on .{6,80}\.?$/i.test(txt))continue;const url=x.querySelector('link')?.textContent||'';const type=/\/list\//i.test(url)?'Recent list / caption':'Recent review or diary';items.push({type,txt,url});}return items;}
+    el('csv').onclick=()=>{if(!state.networkComplete)return;const id=state.tab;const cols=id==='language'?['username','display_name','language_or_script','source_type','evidence_excerpt','source_url','profile_url']:isInactiveTab(id)?['username','display_name','last_activity_utc','inactive_for','activity_status','last_activity_description','activity_url','profile_url']:['username','display_name','following','followers','following_divided_by_followers','profile_url'];const rows=id==='language'?list('language').flatMap(p=>(state.langs.get(p.user)||[]).map(e=>[p.user,p.name,e.lang,e.type,e.text,e.url,link(p)])):isInactiveTab(id)?list(id).map(p=>{const a=state.activities.get(p.user);return [p.user,p.name,a.kind==='dated'?new Date(a.ts).toISOString():'',activityAgeText(a),a.kind==='empty'?'no_visible_activity':'dated',a.description||'',activityUrl(p),link(p)];}):list(id).map(p=>[p.user,p.name,p.following??'',p.followers??'',ratioText(p),link(p)]);download('letterboxd_'+USER+'_'+id+'.csv','\ufeff'+[cols,...rows].map(a=>a.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8;');};
+    function download(filename,body,mime){const blob=new Blob([body],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';shadow.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+    el('report').onclick=()=>{if(!state.networkComplete)return;
+      const parts=[`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${esc(USER)} / follow checker</title><style>@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap");:root{color-scheme:light;--bg:#fff0f5;--paper:#fffafc;--line:#ead4df;--ink:#57424f}*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);margin:0;font:14px/1.6 'Archivo',sans-serif;-webkit-font-smoothing:antialiased}.wrap{max-width:1050px;margin:0 auto;padding:38px 22px 70px}.eyebrow{font-size:11px;letter-spacing:.16em;color:#a07891}h1,h2{font-family:'Elsie',serif;font-weight:400;color:#77536b}h1{font-size:clamp(34px,5vw,50px);margin:9px 0 10px}h2{font-size:26px;margin:32px 0 14px}.sub{color:#8e7784;font-size:12px;margin:0 0 20px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff;margin:10px 0 32px}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:580px;font:13px/1.5 'Archivo',sans-serif}col.countcol{width:105px}col.ratiocol{width:138px}th{background:#f7e9f0;color:#785f70;font-size:11px;font-weight:600;text-align:left;padding:12px 13px}td{padding:11px 13px;border-top:1px solid #f2e7ed;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}small{color:#907d89}a{color:#8f5579;text-decoration:none}a:hover{text-decoration:underline}pre{white-space:pre-wrap;word-wrap:break-word;font:12px/1.5 'Archivo',sans-serif}@media(max-width:650px){.wrap{padding:24px 12px}col.countcol{width:88px}col.ratiocol{width:108px}th,td{padding:10px 8px}}</style></head><body><div class="wrap"><div class="eyebrow">letterboxd</div><h1>@${esc(USER)} / follow checker</h1><p class="sub">${state.following.size} following · ${state.followers.size} followers retrieved · writing checked: ${state.checked}/${state.expected} · activity checked: ${state.activityChecked}/${state.expected}</p><p class="sub">Possible non-followers may include missing followers. Activity counts include only readable public feeds; no visible items are shown as at least 5 weeks, with unknown exact date.</p>`];
+      for(const t of tabs){
+        parts.push('<h2>'+esc(t.label)+' ('+(isInactiveTab(t.id)&&!state.activityStarted?'not scanned':list(t.id).length)+')</h2><div class="tablewrap"><table'+(t.id==='language'?' style="table-layout:auto"':'')+'>');
+        if(isInactiveTab(t.id)){
+          parts.push('<thead><tr><th>account</th><th>last public activity</th><th>inactive for</th><th>source</th></tr></thead><tbody>');
+          for(const p of list(t.id)){const a=state.activities.get(p.user);parts.push('<tr><td><a href="'+esc(link(p))+'">@'+esc(p.user)+'</a><br><small>'+esc(p.name)+'</small></td><td>'+esc(activityDateText(a))+(a.description?'<br><small>'+esc(short(a.description,105))+'</small>':'')+'</td><td>'+esc(activityAgeText(a))+(a.kind==='empty'?'<br><small>exact last date unknown</small>':'')+'</td><td><a href="'+esc(activityUrl(p))+'">more activity</a></td></tr>');}
+        }else{
+          parts.push('<colgroup><col><col class="countcol"><col class="countcol"><col class="ratiocol"></colgroup><thead><tr><th>account</th><th class="num">following</th><th class="num">followers</th><th class="num">ratio / evidence</th></tr></thead><tbody>');
+          for(const p of list(t.id)){let cell=ratioText(p);if(t.id==='language')cell=(state.langs.get(p.user)||[]).map(e=>'<p><b>'+esc(e.lang)+'</b> · '+esc(e.type)+' · <a href="'+esc(e.url)+'">Source</a><pre>'+esc(e.text)+'</pre></p>').join('');parts.push('<tr><td><a href="'+esc(link(p))+'">@'+esc(p.user)+'</a><br><small>'+esc(p.name)+'</small></td><td class="num">'+(p.following??'?')+'</td><td class="num">'+(p.followers??'?')+'</td><td class="num">'+cell+'</td></tr>');}
+        }
+        parts.push('</tbody></table></div>');
+      }
+      parts.push('</div></body></html>');download('letterboxd_'+USER+'_full_report.html',parts.join(''),'text/html;charset=utf-8;');
+    };
+    el('add').onclick=()=>{const user=el('person').value;const txt=el('extra').value.trim();if(!user||!txt){el('addstatus').textContent='Select an account and paste some text.';return;}const before=(state.langs.get(user)||[]).length;scanText(user,'Manually supplied comment / list / review',txt,el('sourceurl').value||link({user}));const after=(state.langs.get(user)||[]).length;el('addstatus').textContent=after>before?`Added ${after-before} match(es).`:'No confident non-English match detected.';state.tab='language';render();};
+    try{
+      status('reading following…','');state.following=await network('following');status('reading followers…','following: '+state.following.size);state.followers=await network('followers');state.networkComplete=true;state.expected=state.following.size;const sel=el('person');for(const p of list('all')){const o=document.createElement('option');o.value=p.user;o.textContent='@'+p.user;sel.appendChild(o);}render();
+      if(MODE==='none'){state.langDone=false;status('done','additional checks off',100);el('stop').disabled=true;return;}
+      if(MODE==='activity'){
+        state.activityStarted=true;state.activityAsOf=Date.now();render();
+        let i=0,blocked=false;
+        for(const p of list('all')){
+          if(state.cancel)break;
+          i++;
+          status('Checking recent activity…',i+'/'+state.expected+' · @'+p.user,100*(i-1)/Math.max(1,state.expected));
+          try{const result=await checkActivity(p);state.activities.set(p.user,result);state.activityChecked++;}
+          catch(e){state.activityErrors.set(p.user,e.message);state.warnings.push('@'+p.user+': '+e.message);if(/HTTP (403|429)|cancelled|access challenge/i.test(e.message)){blocked=true;break;}}
+          if(i%3===0||state.activities.get(p.user)?.kind==='empty')render();
+        }
+        state.activityDone=!state.cancel&&!blocked&&i===state.expected&&state.activityErrors.size===0;
+        el('stop').disabled=true;render();
+        const summary=state.activityChecked+'/'+state.expected+' checked · '+state.activityErrors.size+' unreadable';
+        if(state.cancel)status('scan stopped',summary+' · results partial',100);
+        else if(blocked){status('Letterboxd limited access',summary+' · results partial',100);el('warning').textContent=state.warnings.at(-1)||'';}
+        else if(state.activityErrors.size){status('activity scan finished with errors',summary+' · unreadable accounts excluded',100);el('warning').textContent=state.warnings.at(-1)||'';}
+        else status('done',summary+' · activity scan finished',100);
+        return;
+      }
+      let i=0,blocked=false;for(const p of list('all')){if(state.cancel)break;i++;status('Checking recent writing…',i+'/'+state.expected+' · @'+p.user,(i-1)/Math.max(1,state.expected)*100);try{const xml=await request(BASE+'/'+p.user+'/rss/');for(const item of rssItems(xml))scanText(p.user,item.type,item.txt,item.url);state.checked++;if(MODE==='bios'){const bio=await request(BASE+'/'+p.user+'/');const doc=new DOMParser().parseFromString(bio,'text/html');const n=doc.querySelector('#bio,.profile-bio,section.bio,[itemprop="description"]');if(n)scanText(p.user,'Public profile bio',n.textContent,link(p));}}catch(e){state.warnings.push('@'+p.user+': '+e.message);if(/HTTP (403|429)|cancelled/i.test(e.message)){blocked=true;break;}}if(i%4===0||state.langs.has(p.user))render();}state.langDone=!state.cancel&&!blocked&&i===state.expected;el('stop').disabled=true;render();if(state.cancel)status('Scan stopped','Network pages retrieved; language results may be partial.',100);else if(blocked){status('Letterboxd limited access','Network pages retrieved; language results are partial.',100);el('warning').textContent=state.warnings.at(-1)||'';}else status('done','language scan finished',100);
+    }catch(e){el('stop').disabled=true;render();status('scan incomplete',e.message,0);el('warning').textContent='not enough data to compare followers.';}
+  })();
+}
+
+
+function normalize(v){v=String(v||'').trim();if(/^https?:\/\//i.test(v)){try{let u=new URL(v);if(!['www.letterboxd.com','letterboxd.com'].includes(u.hostname.toLowerCase()))return '';v=u.pathname.split('/').filter(Boolean)[0]||'';}catch{return '';}}return /^[a-z0-9_.-]{1,100}$/i.test(v)?v.toLowerCase():'';}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const username=normalize(document.getElementById('username').value);if(!username){document.getElementById('hint').textContent='Please enter a valid Letterboxd username or URL.';return;}document.getElementById('hint').textContent='Requesting public network pages…';letterboxdScan(username,document.getElementById('mode').value);});
+</script></body></html>

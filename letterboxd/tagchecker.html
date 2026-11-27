@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>letterboxd · tag checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--pink:#fff0f5;--paper:#fffafd;--ink:#584652;--muted:#856e7c;--line:#ebd6e0;--rose:#d8b1c3;--lilac:#eee7f8;--sage:#e6f0e9;--peach:#f9e9df}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--pink);color:var(--ink);text-transform:lowercase;font:13px/1.6 'Archivo',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Elsie',Georgia,serif;font-weight:400;color:#76556a}h1{font-size:clamp(40px,6vw,64px);line-height:1.15;margin:8px 0 12px;letter-spacing:-.6px}h2{font-size:26px;margin:0 0 12px}p{margin:6px 0 12px;color:#776171}a{color:#895a78;text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:850px;margin:auto;padding:clamp(26px,6vw,53px) 18px 70px}body.results main{max-width:1080px;padding:26px 18px 65px}.eyebrow{font-size:11px;letter-spacing:.18em;color:#986f85}.features{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 24px}.features span{font-size:12px;border:1px solid #ebd4df;border-radius:99px;padding:5px 10px;background:#fff8fb;color:#735a68}.features span:nth-child(2){background:var(--lilac)}.features span:nth-child(3){background:var(--sage)}.features span:nth-child(4){background:var(--peach)}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:20px 22px;margin:15px 0;box-shadow:0 2px 8px #6c385007}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.form-row{align-items:flex-end}label{display:block;font-size:12px;font-weight:600;color:#795c6d;margin:0 0 7px}.field{flex:1;min-width:210px}input,select,button{font-family:'Archivo',Arial,sans-serif;text-transform:lowercase}input,select{background:white;border:1px solid #ddc7d3;color:var(--ink);border-radius:7px;padding:10px 12px;font-size:13px;min-height:41px}input:focus,select:focus{outline:2px solid #e6bccf;outline-offset:1px}.field input{width:100%}button{background:#f1dfe9;border:1px solid #dfbece;color:#624757;border-radius:7px;padding:10px 14px;cursor:pointer;font-size:12px;font-weight:600;white-space:nowrap}button:hover{background:#ead0de}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:#e8c5d6;border-color:#d9adc2}button.primary:hover{background:#e2b8cd}button.quiet{background:#fffafd;border-color:var(--line)}button.active{background:#e5c1d3;border-color:#cf9eb7}
+.note{border-left:3px solid #c9b5dc;background:#f5eefa;border-radius:3px 9px 9px 3px;padding:11px 14px;margin:16px 0;color:#766281;font-size:12px}.note.warning{background:#fff6ea;border-color:#dfb997;color:#826b5b}.muted{color:var(--muted)}.small{font-size:12px}.fine{color:#907987;font-size:12px}.hidden{display:none!important}footer{font-size:11px;color:#9a8291;border-top:1px solid var(--line);margin-top:25px;padding-top:14px}.head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}.stat{border:1px solid #e8d5df;border-radius:9px;padding:13px 15px;background:#f5e8ee}.stat:nth-child(2){background:var(--lilac)}.stat:nth-child(3){background:var(--sage)}.stat:nth-child(4){background:var(--peach)}.stat b{display:block;font-size:25px;line-height:1.4;color:#604858;font-weight:700;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:#806977}
+.progress{height:5px;background:#f1dee8;border-radius:100px;overflow:hidden;margin:11px 0 8px}.progress>div{background:#c5a7d7;height:100%;width:0%;transition:width .2s}.status-row{display:flex;justify-content:space-between;gap:14px;align-items:center}.status-label{font-weight:600;font-size:13px}.meta{font-size:11px;color:#947989}
+.filter-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}.tags-controls{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:9px 0 13px}.tags-controls input{width:min(270px,100%);flex:1}.tag-list{display:flex;flex-wrap:wrap;gap:7px;max-height:225px;overflow:auto;align-content:flex-start;padding:2px 2px 9px}.tag-chip{display:inline-flex;align-items:center;gap:8px;font:500 12px/1.4 'Archivo',sans-serif;border:1px solid #e8d3de;background:#fff8fc;border-radius:99px;padding:6px 11px;max-width:100%;white-space:normal;text-align:left}.tag-chip.selected{background:#ead1df;border-color:#cba0b8;color:#624055}.tag-chip .count{font-size:10px;color:#977a8b;font-variant-numeric:tabular-nums}.tag-chip.selected .count{color:#725567}.tag-chip:focus-visible{outline:2px solid #b784a3;outline-offset:2px}.tag-chip:disabled{opacity:.7}.selected-text{font-size:12px;color:#846b7b;min-height:18px;margin:6px 0 0}.divider{height:1px;background:var(--line);margin:14px 0}.filterbar{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.filterbar .flex{flex:1;min-width:210px}.filterbar input{width:100%}.filterbar .sort{width:190px;max-width:100%}.counts{font-size:12px;color:#8a7281;margin:12px 0}
+.scroll{max-height:68vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;table-layout:fixed;width:100%;min-width:640px;font-size:12px}col.index{width:48px}col.movie{width:25%}col.watched{width:120px}col.logs{width:64px}col.tags{width:auto}thead th{background:#f7e9f0;color:#7e6172;font-weight:600;font-size:11px;text-align:left;padding:11px 10px;position:sticky;top:0;z-index:1}td{padding:11px 10px;border-top:1px solid #f1e4eb;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fffafd}th.center,td.center{text-align:center;font-variant-numeric:tabular-nums}td.index{color:#9c8292}.table-tags{display:flex;flex-wrap:wrap;gap:5px}.mini-tag{font-size:11px;border:1px solid #e4ceda;border-radius:99px;background:#faf0f5;color:#7f5973;padding:3px 8px;line-height:1.35;white-space:normal;text-align:left}.mini-tag.is-on{background:#e6c3d5;border-color:#cb9db8}.empty{color:#9e8895}.movie-name{font-weight:600;color:#845571}.sub{font-size:11px;color:#9a8391;margin-top:3px}.checkbox-text{display:flex;gap:7px;align-items:center;margin-left:auto;color:#806977;font-size:12px}.checkbox-text input{accent-color:#c78ea9}.count-foot{color:#977e8d;font-size:11px;margin:10px 0}
+@media(max-width:700px){body.results main{padding:20px 10px 40px}.panel{padding:15px 13px}.stats{grid-template-columns:repeat(2,1fr)}.stat{padding:11px}.top-actions{justify-content:flex-start}.head-row{flex-direction:column}.filterbar .sort{width:auto;flex:1}.scroll{max-height:65vh}.tag-list{max-height:180px}table{min-width:780px}col.movie{width:25%}}
+@media(max-width:500px){.form-row .field{flex:1 0 100%}.form-row button.primary{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<section id="welcome">
+<div class="eyebrow">letterboxd</div><h1>tag checker</h1>
+<div class="features"><span>public diary</span><span>multiple tags at once</span><span>all tags must match</span><span>repeat watches</span><span>csv + html</span></div>
+<section class="panel"><h2>username</h2><form id="setup" class="row form-row"><div class="field"><label for="username">letterboxd username</label><input id="username" type="text" required placeholder="username" autocomplete="off" spellcheck="false"></div><button class="primary" type="submit">scan my diary</button></form><p class="small muted" id="setup-hint" aria-live="polite">find your logged films and the tags attached to them, then choose two or more tags to see only movies with every selected tag.</p></section>
+<div class="note"><b>no import needed.</b> the checker scans public diary pages and letterboxd's diary-tag pages through <a href="https://cors.dev/" target="_blank" rel="noopener">cors.dev</a>. the relay sees your username and page urls, never your password or cookies. tags on private entries aren't accessible. long diaries or large tag collections may take time to scan.</div>
+<footer>unofficial checker · movies are grouped by film · tags from separate public diary entries for the same movie are combined.</footer>
+</section>
+<section id="app" class="hidden">
+<header class="head-row"><div><div class="eyebrow">letterboxd / public diary</div><h1 id="heading">tag checker</h1></div><div class="top-actions"><button id="new" class="quiet">new username</button><button id="stop">stop scan</button></div></header>
+<section class="panel"><div class="status-row"><span class="status-label" id="stage" aria-live="polite">starting scan…</span><span id="scanned" class="meta">—</span></div><div class="progress"><div id="progress-fill"></div></div><p id="detail" class="small muted">loading your public diary…</p></section>
+<section class="stats"><div class="stat"><b id="entry-count">0</b><span>diary entries</span></div><div class="stat"><b id="film-count">0</b><span>distinct movies</span></div><div class="stat"><b id="tag-count">0</b><span>different tags</span></div><div class="stat"><b id="match-count">0</b><span>matching movies</span></div></section>
+<div class="note hidden warning" id="warning"></div>
+<section class="panel">
+<div class="filter-head"><h2>combine tags</h2><span class="fine" id="tag-progress">loading tags…</span></div>
+<p class="small muted">select any number of tags. a movie is shown only when it has <b>every selected tag</b> across its logged entries (and). click again to remove a tag.</p>
+<div class="tags-controls"><input type="search" id="tag-search" placeholder="search tags…" aria-label="search tags"><button class="quiet" id="clear-tags">clear selected</button><button class="quiet" id="select-visible" title="Select all tags currently visible in the tag search">select visible</button></div>
+<div id="tag-list" class="tag-list"><span class="fine">tags will appear as they're found…</span></div>
+<div id="selected" class="selected-text">no tags selected · showing all movies</div>
+<div class="divider"></div>
+<div class="filterbar"><div class="flex"><label for="movie-search">search movie titles</label><input type="search" id="movie-search" placeholder="search movies…"></div><div><label for="sort">sort movies</label><select id="sort" class="sort"><option value="watched-new">watched date (newest)</option><option value="watched-old">watched date (oldest)</option><option value="az">movie a–z</option><option value="za">movie z–a</option><option value="tags">most tags</option><option value="logs">most logs</option></select></div><div class="top-actions"><button id="csv" disabled>export csv</button><button id="html" disabled>export html</button></div></div>
+<p id="match-text" class="counts">0 movies shown</p>
+<div class="scroll"><table><colgroup><col class="index"><col class="movie"><col class="watched"><col class="logs"><col class="tags"></colgroup><thead><tr><th class="center">#</th><th>movie</th><th class="center">watched date</th><th class="center">logs</th><th>tags</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="muted">reading diary entries…</td></tr></tbody></table></div>
+<p class="count-foot">one row per movie · dates show the most recent watched date for that movie · tags from repeated watches are combined.</p>
+</section>
+<footer>public diary entries only; films without diary dates aren't included. no login or import required.</footer>
+</section>
+</main>
+<script>
+'use strict';
+const LB='https://letterboxd.com';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const txt=x=>String(x??'').replace(/\s+/g,' ').trim();
+const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const keyTag=s=>txt(s).normalize('NFKC').toLocaleLowerCase();
+function validUsername(s){s=txt(s);if(/^https?:\/\//i.test(s)){try{const u=new URL(s);if(!['letterboxd.com','www.letterboxd.com'].includes(u.hostname.toLowerCase()))return '';s=u.pathname.split('/').filter(Boolean)[0]||''}catch{return ''}}else if(s.startsWith('@'))s=s.slice(1);return /^[a-z0-9_]{1,35}$/i.test(s)?s.toLowerCase():''}
+function lbUrl(raw){try{const u=new URL(raw,LB);return u.hostname.replace(/^www\./,'')==='letterboxd.com'?u:null}catch{return null}}
+function filmSlug(raw,username){const u=lbUrl(raw);if(!u)return null;let m=u.pathname.match(/^\/film\/([^/]+)\/?$/i);if(m)return m[1].toLowerCase();m=u.pathname.match(new RegExp('^/'+username+'/film/([^/]+)/(?:[0-9]+/)?$','i'));return m?m[1].toLowerCase():null}
+// Dates are ISO yyyy-mm-dd so sorting does not depend on the viewer's timezone.
+function isoDate(value){
+  const s=txt(value);if(!s)return null;
+  let m=s.match(/(?:^|\D)((?:18|19|20|21)\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])(?:\D|$)/);
+  if(m){const y=+m[1],mo=+m[2],d=+m[3];const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d)return `${m[1]}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+  // A full timestamp can use date-only ISO formatting without timezone conversion.
+  const t=s.match(/(?:^|\D)((?:18|19|20|21)\d{2}-\d{2}-\d{2})T\d{2}:\d{2}/);
+  if(t)return isoDate(t[1]);
+  return null;
+}
+function displayDate(iso){if(!iso)return '—';const [y,m,d]=iso.split('-');return `${m}/${d}/${y}`;}
+function maxDate(a,b){return !a?b||null:!b?a:a>b?a:b;}
+function watchedFromRow(row,username,ctx){
+  // Day URLs include the year and month, even when the Month column is blank.
+  for(const a of row.querySelectorAll('td.td-day a[href],a[href*="/diary/films/for/"],a[href*="/diary/for/"]')){
+    const u=lbUrl(a.getAttribute('href'));if(!u)continue;
+    const match=u.pathname.match(/\/diary\/(?:films\/)?for\/((?:18|19|20|21)\d{2})\/(\d{1,2})\/(\d{1,2})(?:\/|$)/i);
+    if(match){const date=isoDate(`${match[1]}-${match[2]}-${match[3]}`);if(date){ctx.month=+match[2];ctx.year=+match[1];return date;}}
+  }
+  // Fallback: the diary groups month and year in the first row of each month.
+  const monthCell=row.querySelector('td.td-month,td[class*="td-month"]');
+  if(monthCell){const monthNames={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};const m=txt(monthCell.textContent).match(/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/i);if(m)ctx.month=monthNames[m[0].toLowerCase()];const yr=txt(monthCell.textContent).match(/(?:18|19|20|21)\d{2}/);if(yr)ctx.year=+yr[0];}
+  const dayCell=row.querySelector('td.td-day');
+  const day=Number((txt(dayCell?.textContent).match(/^\d{1,2}/)||[])[0]);
+  return ctx.year&&ctx.month&&day?isoDate(`${ctx.year}-${ctx.month}-${day}`):null;
+}
+function getFilmRows(doc,username){
+  let rows=[...doc.querySelectorAll('table#diary-table tr.diary-entry-row, tr.diary-entry-row')];
+  if(!rows.length)rows=[...doc.querySelectorAll('#diary-table tbody tr')].filter(r=>r.querySelector('h3 a[href], h2 a[href], [data-film-slug]'));
+  const context={month:null,year:null};
+  return rows.map((row)=>{
+    const links=[...row.querySelectorAll('h3 a[href],h2 a[href],td.td-film-details a[href],.film-title a[href]')];
+    let slug=null,title='';
+    for(const a of links){const s=filmSlug(a.getAttribute('href'),username);if(s){slug=s;title=txt(a.textContent)||txt(a.getAttribute('title'));break}}
+    if(!slug){const element=row.querySelector('[data-film-slug],[data-film-link],a[href^="/film/"]');const v=element?.getAttribute('data-film-slug')||element?.getAttribute('data-film-link')||element?.getAttribute('href');slug=filmSlug(v,username)||(/^[-a-z0-9]+$/i.test(v||'')?v:null)}
+    if(!slug)return null;
+    const heading=row.querySelector('h3.film-title,h3,h2');if(!title)title=txt(heading?.textContent)||slug.replace(/-/g,' ');
+    const watchedDate=watchedFromRow(row,username,context);
+    return {slug,title,watchedDate};
+  }).filter(Boolean);
+}
+function nextPage(doc,baseUrl,prefix){
+  const current=new URL(baseUrl,LB);const currentPage=Number((current.pathname.match(/\/page\/(\d+)\/?$/)||[])[1]||1);
+  const links=[...doc.querySelectorAll('a[href]')];
+  const eligible=a=>{const u=lbUrl(a.getAttribute('href'));return u&&u.pathname.startsWith(prefix)&&u.href!==current.href?u:null};
+  for(const a of links){if(a.matches('a.paginate-next,a[rel="next"],a.next,.pagination .next')||/^next\b|^older\b/i.test(txt(a.textContent))){const u=eligible(a);if(u)return u.href}}
+  for(const a of links){const u=eligible(a);if(!u)continue;const p=Number((u.pathname.match(/\/page\/(\d+)\/?$/)||[])[1]||0);if(p===currentPage+1)return u.href}
+  return null;
+}
+function tagIndex(doc,username){
+  const out=[];const seen=new Set();
+  for(const a of doc.querySelectorAll('a[href]')){
+    const u=lbUrl(a.getAttribute('href'));if(!u)continue;
+    const m=u.pathname.match(new RegExp('^/'+username+'/tag/(.+?)/(?:diary/?)?$','i'));
+    if(!m)continue;
+    const pathSegments=u.pathname.split('/').filter(Boolean);if(![3,4].includes(pathSegments.length))continue;
+    if(pathSegments.length===4&&pathSegments[3]!=='diary')continue;
+    const slug=pathSegments[2];const tagName=txt(a.textContent)||decodeURIComponent(slug).replace(/-/g,' ');
+    const key=keyTag(tagName);if(!key||seen.has(key))continue;seen.add(key);
+    out.push({name:tagName,key,url:LB+'/'+username+'/tag/'+slug+'/diary/'});
+  }
+  return out;
+}
+const state={username:'',movies:new Map(),tags:new Map(),selected:new Set(),tagSearch:'',movieSearch:'',sort:'watched-new',entryCount:0,diaryPages:0,tagIndexPages:0,tagPages:0,tagsDone:0,tagsTotal:0,stopped:false,finished:false,partial:false,errors:[],controller:null,lastRequest:0,lastRender:0};
+function resetState(username){Object.assign(state,{username,movies:new Map(),tags:new Map(),selected:new Set(),tagSearch:'',movieSearch:'',sort:'watched-new',entryCount:0,diaryPages:0,tagIndexPages:0,tagPages:0,tagsDone:0,tagsTotal:0,stopped:false,finished:false,partial:false,errors:[],controller:new AbortController(),lastRequest:0,lastRender:0});$('tag-search').value='';$('movie-search').value='';$('sort').value='watched-new';$('warning').classList.add('hidden');}
+function addRows(rows,fromTag=null){for(const r of rows){let m=state.movies.get(r.slug);if(!m){m={slug:r.slug,title:r.title,tags:new Set(),logs:0,firstIndex:state.movies.size,fromDiary:false,watchedDate:null};state.movies.set(r.slug,m)}
+  if(m.title===m.slug.replace(/-/g,' ')&&r.title)m.title=r.title;
+  if(r.watchedDate)m.watchedDate=maxDate(m.watchedDate,r.watchedDate);
+  if(fromTag===null){m.logs++;m.fromDiary=true;state.entryCount++}else{m.tags.add(fromTag.key)}
+}}
+function ensureTag(tag){if(!state.tags.has(tag.key))state.tags.set(tag.key,{...tag,done:false});}
+async function fetchPage(url){
+  if(state.stopped)throw Error('stopped');
+  const u=lbUrl(url);if(!u)throw Error('invalid letterboxd url');
+  // Gentle request pacing; no login cookies ever leave the browser.
+  const wait=550-(Date.now()-state.lastRequest);if(wait>0)await sleep(wait);
+  if(state.stopped)throw Error('stopped');state.lastRequest=Date.now();
+  let response;
+  try{response=await fetch('https://proxy.cors.dev/'+u.href,{credentials:'omit',redirect:'follow',signal:state.controller.signal})}
+  catch(e){if(state.stopped)throw Error('stopped');throw Error('relay unavailable (network/cors)')}
+  if(!response.ok)throw Error('http '+response.status+' at '+u.pathname);
+  const html=await response.text();
+  if(/cf-challenge|cf-turnstile|challenge-platform|verify you are human|just a moment/i.test(html.slice(0,5000)))throw Error('letterboxd access challenge');
+  if(html.length<500)throw Error('empty or incomplete response');
+  return new DOMParser().parseFromString(html,'text/html');
+}
+function warn(message){state.errors.push(message);state.partial=true;renderWarnings()}
+function renderWarnings(){const box=$('warning');if(!state.errors.length){box.classList.add('hidden');return}box.classList.remove('hidden');box.textContent='some public pages could not be verified; results may be incomplete. '+state.errors.slice(-4).join(' · ')}
+function progress(stage,detail,percent=null){$('stage').textContent=stage;$('detail').textContent=detail||'';$('scanned').textContent=(state.diaryPages+state.tagIndexPages+state.tagPages).toLocaleString()+' pages read';if(percent!==null)$('progress-fill').style.width=Math.max(0,Math.min(100,percent))+'%'}
+function filteredMovies(){const selected=[...state.selected],search=state.movieSearch;let arr=[...state.movies.values()].filter(m=>(!search||m.title.toLowerCase().includes(search))&&selected.every(k=>m.tags.has(k)));
+  const abc=(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'});
+  const byDate=(field,ascending)=>((a,b)=>{
+    const av=a[field],bv=b[field];if(!av&&!bv)return abc(a,b);if(!av)return 1;if(!bv)return -1;
+    return (ascending?av.localeCompare(bv):bv.localeCompare(av))||abc(a,b);
+  });
+  switch(state.sort){case 'az':arr.sort(abc);break;case 'za':arr.sort((a,b)=>-abc(a,b));break;
+    case 'tags':arr.sort((a,b)=>b.tags.size-a.tags.size||abc(a,b));break;
+    case 'logs':arr.sort((a,b)=>b.logs-a.logs||abc(a,b));break;
+    case 'watched-old':arr.sort(byDate('watchedDate',true));break;
+    default:arr.sort(byDate('watchedDate',false));}
+  return arr;
+}
+function tagMoviesCount(key){let count=0;for(const m of state.movies.values())if(m.tags.has(key))count++;return count}
+function renderTags(){const tags=[...state.tags.values()].map(t=>({...t,count:tagMoviesCount(t.key)})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));const q=state.tagSearch;const visible=tags.filter(t=>!q||t.name.toLowerCase().includes(q));const container=$('tag-list');
+ if(!tags.length){container.innerHTML='<span class="fine">'+(state.finished?'no public diary tags were found.':'tags will appear when the tag index loads…')+'</span>'}
+ else if(!visible.length){container.innerHTML='<span class="fine">no tags match that search</span>'}
+ else container.innerHTML=visible.map(t=>`<button class="tag-chip${state.selected.has(t.key)?' selected':''}" type="button" data-key="${esc(t.key)}" aria-pressed="${state.selected.has(t.key)}" title="${esc(t.name)}"><span>${esc(t.name)}</span><span class="count">${t.count.toLocaleString()}</span></button>`).join('');
+ const selection=[...state.selected].map(k=>state.tags.get(k)?.name||k);$('selected').textContent=selection.length?selection.length+' selected · '+selection.join(' + ')+' · all tags required':'no tags selected · showing all movies';
+ $('tag-progress').textContent=state.tags.size.toLocaleString()+' tags discovered · '+state.tagsDone+'/'+state.tagsTotal+' tag groups checked';
+}
+function renderTable(){const data=filteredMovies();$('match-count').textContent=data.length.toLocaleString();$('match-text').textContent=data.length.toLocaleString()+' matching movies · '+state.movies.size.toLocaleString()+' collected'+(state.finished&&!state.partial?' · scan complete':' · scan may be incomplete');
+ $('rows').innerHTML=data.length?data.map((m,i)=>`<tr><td class="center index">${i+1}</td><td><a class="movie-name" href="${LB+'/film/'+encodeURIComponent(m.slug)+'/'}" target="_blank" rel="noopener">${esc(m.title)}</a></td><td class="center">${displayDate(m.watchedDate)}</td><td class="center">${m.logs||'—'}</td><td><div class="table-tags">${[...m.tags].map(k=>{const t=state.tags.get(k);return `<button type="button" class="mini-tag${state.selected.has(k)?' is-on':''}" data-key="${esc(k)}" title="filter by ${esc(t?.name||k)}">${esc(t?.name||k)}</button>`}).join('')||'<span class="empty">—</span>'}</div></td></tr>`).join(''):'<tr><td colspan="5" class="muted">'+(state.movies.size?'no movies match all your chosen tags. try removing one.':'no diary movies loaded yet.')+'</td></tr>';
+ $('csv').disabled=!data.length;$('html').disabled=!data.length;
+}
+function render(){const n=new Set();for(const m of state.movies.values())for(const k of m.tags)n.add(k);$('entry-count').textContent=state.entryCount.toLocaleString();$('film-count').textContent=state.movies.size.toLocaleString();$('tag-count').textContent=n.size.toLocaleString();renderTags();renderTable();renderWarnings()}
+function renderSoon(){if(Date.now()-state.lastRender>200){state.lastRender=Date.now();render()}}
+function toggleTag(key){if(!state.tags.has(key))return;if(state.selected.has(key))state.selected.delete(key);else state.selected.add(key);render()}
+$('tag-list').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)toggleTag(b.dataset.key)});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)toggleTag(b.dataset.key)});
+$('tag-search').addEventListener('input',e=>{state.tagSearch=e.target.value.trim().toLowerCase();renderTags()});
+$('movie-search').addEventListener('input',e=>{state.movieSearch=e.target.value.trim().toLowerCase();renderTable()});
+$('sort').addEventListener('change',e=>{state.sort=e.target.value;renderTable()});
+$('clear-tags').onclick=()=>{state.selected.clear();render()};
+$('select-visible').onclick=()=>{for(const t of state.tags.values())if(!state.tagSearch||t.name.toLowerCase().includes(state.tagSearch))state.selected.add(t.key);render()};
+$('stop').onclick=()=>{state.stopped=true;state.partial=true;state.controller?.abort();$('stop').disabled=true;progress('scan stopped','partial results are available. tags not yet checked may be missing.');render()};
+$('new').onclick=()=>{state.stopped=true;state.controller?.abort();document.body.classList.remove('results');$('app').classList.add('hidden');$('welcome').classList.remove('hidden');$('setup-hint').textContent='enter another public account username.';window.scrollTo(0,0)};
+function saveFile(content,name,mime){const blob=new Blob([content],{type:mime});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)}
+const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+$('csv').onclick=()=>{const rows=filteredMovies(),header=['movie','watched_date','diary_logs','tags','tag_count','film_url'];const out=[header,...rows.map(m=>[m.title,m.watchedDate||'',m.logs,[...m.tags].map(k=>state.tags.get(k)?.name||k).join(', '),m.tags.size,LB+'/film/'+m.slug+'/'])];saveFile('\ufeff'+out.map(r=>r.map(csvCell).join(',')).join('\r\n'),`letterboxd_${state.username}_tag_${state.selected.size?'filtered':'all'}.csv`,'text/csv;charset=utf-8')};
+$('html').onclick=()=>{const rows=filteredMovies();const source=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>letterboxd tag checker results</title><style>@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Elsie:wght@400;900&display=swap');*{box-sizing:border-box}body{background:#fff0f5;color:#584652;font:13px/1.65 Archivo,Arial,sans-serif;text-transform:lowercase;margin:0}.wrap{max-width:1080px;margin:35px auto;padding:0 20px}h1{font:400 44px Elsie,Georgia,serif;color:#76556a}.info{color:#856e7c}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;background:#fffafd;min-width:700px}th,td{padding:10px;border-bottom:1px solid #ebd6e0;text-align:left;vertical-align:top}th{background:#f7e9f0}a{color:#895a78;text-decoration:none}</style></head><body><main class="wrap"><h1>@${esc(state.username)} / tag checker</h1><p class="info">${rows.length} matching movies · selected tags: ${esc([...state.selected].map(k=>state.tags.get(k)?.name||k).join(' + ')||'none')} · ${state.finished&&!state.partial?'complete public scan':'partial public scan'}</p><p class="info">watched date is the latest recorded watch for each movie.</p><div class="scroll"><table><thead><tr><th>#</th><th>movie</th><th>watched date</th><th>logs</th><th>tags</th></tr></thead><tbody>${rows.map((m,i)=>`<tr><td>${i+1}</td><td><a href="${LB+'/film/'+encodeURIComponent(m.slug)+'/'}">${esc(m.title)}</a></td><td>${displayDate(m.watchedDate)}</td><td>${m.logs||'—'}</td><td>${esc([...m.tags].map(k=>state.tags.get(k)?.name||k).join(' · ')||'—')}</td></tr>`).join('')}</tbody></table></div></main></body></html>`;saveFile(source,`letterboxd_${state.username}_tag_results.html`,'text/html;charset=utf-8')};
+
+async function crawl(){
+ try{
+   progress('reading diary…','finding every public dated log',3);
+   const seen=new Set();let url=LB+'/'+state.username+'/diary/';let n=0;
+   while(url&&!state.stopped&&n<1500){if(seen.has(url)){warn('diary pagination repeated');break}seen.add(url);n++;
+     let doc;try{doc=await fetchPage(url)}catch(e){if(state.stopped)break;warn('diary page '+n+': '+e.message);break}
+     const rows=getFilmRows(doc,state.username);
+     if(!rows.length){if(n===1){warn('could not find diary rows (the diary may be empty or Letterboxd changed its layout)')}else warn('diary page '+n+' contained no readable rows');break}
+     addRows(rows);state.diaryPages++;
+     progress('reading diary…','page '+n+' · '+state.entryCount+' dated logs · '+state.movies.size+' movies',Math.min(35,3+n*1.5));renderSoon();
+     url=nextPage(doc,url,'/'+state.username+'/diary/');
+   }
+   if(url&&n>=1500)warn('safety limit of 1500 diary pages reached');
+   if(state.stopped)return;
+   progress('finding your tags…','reading the account’s public diary-tag index',38);render();
+   const tagSeen=new Set();let tagUrl=LB+'/'+state.username+'/tags/diary/';let p=0;
+   while(tagUrl&&!state.stopped&&p<1500){if(tagSeen.has(tagUrl)){warn('tag index pagination repeated');break}tagSeen.add(tagUrl);p++;
+     let doc;try{doc=await fetchPage(tagUrl)}catch(e){if(state.stopped)break;warn('tag index page '+p+': '+e.message);break}
+     for(const tag of tagIndex(doc,state.username))ensureTag(tag);
+     state.tagIndexPages++;
+     progress('finding your tags…',state.tags.size+' tags found · tag index page '+p,Math.min(50,38+p*1.5));renderSoon();
+     tagUrl=nextPage(doc,tagUrl,'/'+state.username+'/tags/diary/');
+   }
+   if(tagUrl&&p>=1500)warn('safety limit of 1500 tag-index pages reached');
+   if(state.stopped)return;
+   const tags=[...state.tags.values()];state.tagsTotal=tags.length;render();
+   for(let i=0;i<tags.length&&!state.stopped;i++){
+     const tag=tags[i],seenTagPages=new Set();let next=tag.url;let k=0,ok=true;
+     while(next&&!state.stopped&&k<1500){if(seenTagPages.has(next)){warn('tag '+tag.name+': page repeated');ok=false;break}seenTagPages.add(next);k++;
+       progress('checking tagged diary entries…',(i+1)+' / '+tags.length+' tags · '+tag.name+' · page '+k,50+Math.min(49,49*(i/tags.length)));
+       let doc;try{doc=await fetchPage(next)}catch(e){if(state.stopped)break;warn('tag '+tag.name+' · page '+k+': '+e.message);ok=false;break}
+       const rows=getFilmRows(doc,state.username);
+       if(!rows.length){warn('tag '+tag.name+' · page '+k+': no readable movie rows');ok=false;break}
+       addRows(rows,tag);state.tagPages++;renderSoon();
+       next=nextPage(doc,next,'/'+state.username+'/tag/');
+       // Reject pagination links to a different tag's diary.
+       if(next&&!next.startsWith(tag.url.replace(/\/$/,'/')))next=null;
+     }
+     if(next&&k>=1500){warn('tag '+tag.name+': safety page limit');ok=false}
+     tag.done=ok&&!state.stopped;state.tagsDone++;renderSoon();
+   }
+   if(state.stopped)return;
+   if(state.stopped)return;
+   state.finished=true;
+   progress(state.partial?'scan finished with gaps':'scan finished',state.movies.size+' movies · '+state.tagsDone+' / '+state.tagsTotal+' tags checked · '+(state.diaryPages+state.tagIndexPages+state.tagPages)+' pages read',100);
+   $('stop').disabled=true;render();
+ }catch(e){if(!state.stopped){warn('scan interrupted: '+e.message);progress('scan interrupted',e.message,100);$('stop').disabled=true;render()}}
+}
+$('setup').addEventListener('submit',e=>{e.preventDefault();const u=validUsername($('username').value);if(!u){$('setup-hint').textContent='enter a valid Letterboxd username or profile URL.';return}state.stopped=true;state.controller?.abort();resetState(u);$('welcome').classList.add('hidden');$('app').classList.remove('hidden');document.body.classList.add('results');$('heading').textContent='@'+u+' / tag checker';$('stop').disabled=false;$('csv').disabled=true;$('html').disabled=true;$('progress-fill').style.width='0%';render();window.scrollTo(0,0);crawl()});
+</script>
+</body></html>
